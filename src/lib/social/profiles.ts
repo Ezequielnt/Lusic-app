@@ -83,7 +83,7 @@ export async function getFollowing(userId: string, limit = 100): Promise<PublicU
 // ---------- Activity ----------
 
 /** Artist credits for a set of albums, keyed by album id. */
-async function getCredits(albumIds: string[]) {
+export async function getAlbumCredits(albumIds: string[]) {
   const credits = new Map<string, CreditedArtist[]>();
   if (albumIds.length === 0) return credits;
 
@@ -156,7 +156,7 @@ async function getActivity(filter: ActivityFilter, limit: number): Promise<Activ
       .limit(limit),
   ]);
 
-  const credits = await getCredits([...new Set([...reviews, ...ratings].map((row) => row.albumId))]);
+  const credits = await getAlbumCredits([...new Set([...reviews, ...ratings].map((row) => row.albumId))]);
   type AlbumRow = { albumId: string; mbid: string; title: string; firstReleaseDate: string | null; coverUrl: string | null };
   const toAlbum = (row: AlbumRow): ActivityAlbum => ({
     mbid: row.mbid,

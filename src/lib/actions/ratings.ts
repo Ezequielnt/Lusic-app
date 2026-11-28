@@ -1,9 +1,10 @@
 "use server";
 
 import { and, eq, sql } from "drizzle-orm";
-import { refresh } from "next/cache";
+import { refresh, updateTag } from "next/cache";
 import { db } from "@/db";
 import { albumRating, artistRating, review } from "@/db/schema";
+import { RATINGS_TAG } from "@/lib/music/discover";
 import { REVIEW_MAX_LENGTH } from "@/lib/music/limits";
 import { getSession } from "@/lib/session";
 
@@ -48,6 +49,7 @@ export async function rateAlbum(albumId: string, score: number | null): Promise<
   } catch {
     return failed;
   }
+  updateTag(RATINGS_TAG); // home page rankings
   refresh();
   return { ok: true };
 }

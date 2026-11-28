@@ -4,7 +4,7 @@ export type Tab = { href: string; label: string; active: boolean };
 
 export function Tabs({ tabs }: { tabs: Tab[] }) {
   return (
-    <nav className="flex gap-1 overflow-x-auto border-b border-line">
+    <nav className="no-scrollbar flex gap-1 overflow-x-auto overflow-y-hidden border-b border-line">
       {tabs.map((tab) => (
         <Link
           key={tab.href}
