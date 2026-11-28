@@ -1,0 +1,106 @@
+import "server-only";
+import { and, desc, eq, sql } from "drizzle-orm";
+import { db } from "@/db";
+import { albumRating, artistRating, review, user } from "@/db/schema";
+
+// Scores are integers from 1 to 10 (half stars): 7 = 3.5 stars.
+
+export type RatingStats = {
+  count: number;
+  /** Average in stars (0.5–5), or null when there are no ratings. */
+  average: number | null;
+  /** distribution[i] = number of ratings with score i + 1. */
+  distribution: number[];
+};
+
+function toStats(rows: { score: number; count: number }[]): RatingStats {
+  const distribution = Array.from({ length: 10 }, () => 0);
+  let count = 0;
+  let total = 0;
+  for (const row of rows) {
+    distribution[row.score - 1] = row.count;
+    count += row.count;
+    total += row.score * row.count;
+  }
+  return { count, average: count > 0 ? total / count / 2 : null, distribution };
+}
+
+export async function getAlbumRatingStats(albumId: string) {
+  const rows = await db
+    .select({ score: albumRating.score, count: sql<number>`count(*)::int` })
+    .from(albumRating)
+    .where(eq(albumRating.albumId, albumId))
+    .groupBy(albumRating.score);
+  return toStats(rows);
+}
+
+export async function getArtistRatingStats(artistId: string) {
+  const rows = await db
+    .select({ score: artistRating.score, count: sql<number>`count(*)::int` })
+    .from(artistRating)
+    .where(eq(artistRating.artistId, artistId))
+    .groupBy(artistRating.score);
+  return toStats(rows);
+}
+
+export async function getUserAlbumRating(userId: string, albumId: string) {
+  const row = await db.query.albumRating.findFirst({
+    where: and(eq(albumRating.userId, userId), eq(albumRating.albumId, albumId)),
+    columns: { score: true },
+  });
+  return row?.score ?? null;
+}
+
+export async function getUserArtistRating(userId: string, artistId: string) {
+  const row = await db.query.artistRating.findFirst({
+    where: and(eq(artistRating.userId, userId), eq(artistRating.artistId, artistId)),
+    columns: { score: true },
+  });
+  return row?.score ?? null;
+}
+
+export async function getUserReview(userId: string, albumId: string) {
+  const row = await db.query.review.findFirst({
+    where: and(eq(review.userId, userId), eq(review.albumId, albumId)),
+    columns: { body: true },
+  });
+  return row?.body ?? null;
+}
+
+export type ReviewWithAuthor = {
+  id: string;
+  body: string;
+  createdAt: Date;
+  updatedAt: Date;
+  score: number | null;
+  author: { id: string; name: string; username: string | null };
+};
+
+/** Most recent reviews of an album, with the author's rating of it. */
+export async function getAlbumReviews(albumId: string, limit = 20): Promise<ReviewWithAuthor[]> {
+  const rows = await db
+    .select({
+      id: review.id,
+      body: review.body,
+      createdAt: review.createdAt,
+      updatedAt: review.updatedAt,
+      score: albumRating.score,
+      authorId: user.id,
+      authorName: user.name,
+      authorUsername: user.username,
+    })
+    .from(review)
+    .innerJoin(user, eq(user.id, review.userId))
+    .leftJoin(
+      albumRating,
+      and(eq(albumRating.userId, review.userId), eq(albumRating.albumId, review.albumId)),
+    )
+    .where(eq(review.albumId, albumId))
+    .orderBy(desc(review.createdAt))
+    .limit(limit);
+
+  return rows.map(({ authorId, authorName, authorUsername, ...rest }) => ({
+    ...rest,
+    author: { id: authorId, name: authorName, username: authorUsername },
+  }));
+}

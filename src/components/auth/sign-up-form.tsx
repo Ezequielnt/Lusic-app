@@ -1,13 +1,16 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { authClient } from "@/lib/auth-client";
+import { safeRedirectPath } from "@/lib/safe-redirect";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 
 export function SignUpForm() {
+  const next = safeRedirectPath(useSearchParams().get("next"));
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
@@ -25,7 +28,8 @@ export function SignUpForm() {
       username: String(form.get("username")).trim(),
       email,
       password: String(form.get("password")),
-      callbackURL: "/",
+      // Where the email verification link lands after activating the account.
+      callbackURL: next,
     });
 
     setPending(false);
@@ -81,7 +85,7 @@ export function SignUpForm() {
 
       <p className="text-center text-sm text-zinc-500">
         Already have an account?{" "}
-        <Link href="/sign-in" className="font-medium text-foreground underline-offset-4 hover:underline">
+        <Link href={next === "/" ? "/sign-in" : `/sign-in?next=${encodeURIComponent(next)}`} className="font-medium text-foreground underline-offset-4 hover:underline">
           Sign in
         </Link>
       </p>

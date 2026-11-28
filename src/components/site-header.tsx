@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { getSession } from "@/lib/session";
-import { SignOutButton } from "@/components/auth/sign-out-button";
+import { ArtistAvatar } from "@/components/music/artist-avatar";
 
 export function SiteHeader() {
   return (
@@ -52,11 +52,18 @@ async function UserNav() {
 
   const { user } = session;
   return (
-    <nav className="flex items-center gap-2 text-sm">
-      <span className="max-w-[10rem] truncate text-zinc-600 dark:text-zinc-400">
-        {user.username ? `@${user.username}` : user.name}
-      </span>
-      <SignOutButton />
+    <nav className="flex items-center gap-1 text-sm">
+      <Link href="/feed" className="rounded-lg px-3 py-2 hover:bg-zinc-100 dark:hover:bg-zinc-900">
+        Feed
+      </Link>
+      <Link
+        href={user.username ? `/u/${user.username}` : "/settings/profile"}
+        aria-label="Your profile"
+        title={user.username ? `@${user.username}` : user.name}
+        className="rounded-full p-0.5 hover:ring-2 hover:ring-zinc-300 dark:hover:ring-zinc-700"
+      >
+        <ArtistAvatar name={user.name} className="size-8 text-xs" />
+      </Link>
     </nav>
   );
 }

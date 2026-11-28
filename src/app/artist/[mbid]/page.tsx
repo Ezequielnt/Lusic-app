@@ -5,6 +5,11 @@ import { getArtist, isMbid, type ArtistDetail } from "@/lib/music/catalog";
 import { AlbumCard } from "@/components/music/album-card";
 import { ArtistAvatar } from "@/components/music/artist-avatar";
 import { artistTypeLabel, countryName } from "@/components/music/labels";
+import { RateControl } from "@/components/ratings/rate-control";
+import { RatingStatsView } from "@/components/ratings/rating-stats";
+import { SignInPrompt } from "@/components/ratings/sign-in-prompt";
+import { getArtistRatingStats, getUserArtistRating } from "@/lib/music/ratings";
+import { getSession } from "@/lib/session";
 
 export async function generateMetadata({ params }: PageProps<"/artist/[mbid]">): Promise<Metadata> {
   const { mbid } = await params;
@@ -43,6 +48,10 @@ async function ArtistView({ mbid }: { mbid: string }) {
         </div>
       </header>
 
+      <Suspense fallback={<div className="h-28 animate-pulse rounded-xl bg-zinc-100 dark:bg-zinc-900" />}>
+        <ArtistRating artistId={artist.id} mbid={artist.mbid} />
+      </Suspense>
+
       {sections.length === 0 && <p className="text-zinc-500">No albums or EPs found for this artist.</p>}
 
       {sections.map((section) => (
@@ -73,6 +82,33 @@ async function ArtistView({ mbid }: { mbid: string }) {
         .
       </p>
     </article>
+  );
+}
+
+/** Ratings of the artist. Reads the session, so it streams in separately. */
+async function ArtistRating({ artistId, mbid }: { artistId: string; mbid: string }) {
+  const session = await getSession();
+  const userId = session?.user.id;
+  const [stats, myScore] = await Promise.all([
+    getArtistRatingStats(artistId),
+    userId ? getUserArtistRating(userId, artistId) : null,
+  ]);
+
+  return (
+    <div className="grid gap-6 rounded-xl border border-zinc-200 p-4 sm:grid-cols-2 dark:border-zinc-800">
+      <section className="flex flex-col gap-3">
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-500">Your rating</h2>
+        {userId ? (
+          <RateControl target="artist" targetId={artistId} initialScore={myScore} />
+        ) : (
+          <SignInPrompt action="rate this artist" returnTo={`/artist/${mbid}`} />
+        )}
+      </section>
+      <section className="flex flex-col gap-3">
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-500">Ratings</h2>
+        <RatingStatsView stats={stats} />
+      </section>
+    </div>
   );
 }
 

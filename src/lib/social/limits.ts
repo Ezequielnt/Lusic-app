@@ -1,0 +1,5 @@
+/** Profile field limits, shared by the settings form and the server action. */
+export const PROFILE_LIMITS = { name: 60, bio: 300 } as const;
+
+/** Matches Better Auth's default username rules (3–30 chars, letters, digits, "_" and "."). */
+export const USERNAME_PATTERN = /^[a-zA-Z0-9_.]{3,30}$/;

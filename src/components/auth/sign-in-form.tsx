@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { authClient } from "@/lib/auth-client";
+import { safeRedirectPath } from "@/lib/safe-redirect";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
@@ -14,6 +15,7 @@ export function SignInForm() {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
+  const next = safeRedirectPath(searchParams.get("next"));
   const notice = searchParams.get("reset")
     ? "Your password was updated. You can sign in now."
     : null;
@@ -28,7 +30,7 @@ export function SignInForm() {
     const password = String(form.get("password"));
 
     const { error } = identifier.includes("@")
-      ? await authClient.signIn.email({ email: identifier, password, callbackURL: "/" })
+      ? await authClient.signIn.email({ email: identifier, password, callbackURL: next })
       : await authClient.signIn.username({ username: identifier, password });
 
     if (error) {
@@ -41,7 +43,7 @@ export function SignInForm() {
       return;
     }
 
-    router.push("/");
+    router.push(next);
     router.refresh();
   }
 
@@ -65,7 +67,7 @@ export function SignInForm() {
 
       <p className="text-center text-sm text-zinc-500">
         New to Lusic?{" "}
-        <Link href="/sign-up" className="font-medium text-foreground underline-offset-4 hover:underline">
+        <Link href={next === "/" ? "/sign-up" : `/sign-up?next=${encodeURIComponent(next)}`} className="font-medium text-foreground underline-offset-4 hover:underline">
           Create an account
         </Link>
       </p>
