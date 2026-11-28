@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { authClient } from "@/lib/auth-client";
 import { safeRedirectPath } from "@/lib/safe-redirect";
@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 
 export function SignUpForm() {
+  const router = useRouter();
   const next = safeRedirectPath(useSearchParams().get("next"));
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -23,7 +24,7 @@ export function SignUpForm() {
     const form = new FormData(event.currentTarget);
     const email = String(form.get("email")).trim();
 
-    const { error } = await authClient.signUp.email({
+    const { data, error } = await authClient.signUp.email({
       name: String(form.get("name")).trim(),
       username: String(form.get("username")).trim(),
       email,
@@ -32,11 +33,18 @@ export function SignUpForm() {
       callbackURL: next,
     });
 
-    setPending(false);
     if (error) {
+      setPending(false);
       setError(error.message ?? "Could not create your account. Please try again.");
       return;
     }
+    // Without required email verification the new user is signed in right away.
+    if (data?.token) {
+      router.push(next);
+      router.refresh();
+      return;
+    }
+    setPending(false);
     setSentTo(email);
   }
 

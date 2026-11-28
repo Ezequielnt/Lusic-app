@@ -53,9 +53,10 @@ npm run db:studio                       # browse the data in Drizzle Studio
 
 ## Authentication
 
-Authentication uses [Better Auth](https://www.better-auth.com/) with email + password (email verification required).
+Authentication uses [Better Auth](https://www.better-auth.com/) with email + password.
 
-In development, without `RESEND_API_KEY`, verification and password-reset emails are printed to the server logs (`docker compose --profile app logs -f app`).
+- Email verification is optional: set `REQUIRE_EMAIL_VERIFICATION=true` to require it (it's off by default until an email provider is configured).
+- Without `RESEND_API_KEY`, verification and password-reset emails are printed to the server logs (`docker compose --profile app logs -f app`).
 
 ## Production database (Supabase)
 

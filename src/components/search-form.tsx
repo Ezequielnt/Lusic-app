@@ -2,7 +2,7 @@ import Form from "next/form";
 
 export function SearchForm({
   defaultValue = "",
-  type = "albums",
+  type = "artists",
   autoFocus = false,
 }: {
   defaultValue?: string;
@@ -13,14 +13,14 @@ export function SearchForm({
     <Form action="/search" role="search" className="flex w-full gap-2">
       <input type="hidden" name="type" value={type} />
       <label htmlFor="q" className="sr-only">
-        Search albums and artists
+        Search artists and albums
       </label>
       <input
         id="q"
         name="q"
         type="search"
         defaultValue={defaultValue}
-        placeholder="Search albums or artists…"
+        placeholder="Search artists or albums…"
         autoFocus={autoFocus}
         required
         minLength={2}

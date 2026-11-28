@@ -38,14 +38,14 @@ export default function SearchPage({ searchParams }: PageProps<"/search">) {
 function parseParams(params: Record<string, string | string[] | undefined>) {
   const raw = Array.isArray(params.q) ? params.q[0] : params.q;
   const q = (raw ?? "").trim().slice(0, 100);
-  const type: SearchType = params.type === "artists" ? "artists" : "albums";
+  const type: SearchType = params.type === "albums" ? "albums" : "artists";
   return { q, type };
 }
 
 function SearchTabs({ q, type }: { q: string; type: SearchType }) {
   const tabs: { value: SearchType; label: string }[] = [
-    { value: "albums", label: "Albums" },
     { value: "artists", label: "Artists" },
+    { value: "albums", label: "Albums" },
   ];
   return (
     <nav className="flex gap-1 border-b border-zinc-200 dark:border-zinc-800">

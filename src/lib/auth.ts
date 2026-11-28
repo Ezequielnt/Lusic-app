@@ -6,6 +6,9 @@ import { username } from "better-auth/plugins/username";
 import { db, schema } from "@/db";
 import { sendEmail } from "./email";
 
+// Email verification is off until a real email provider is set up (see .env.example).
+const requireEmailVerification = process.env.REQUIRE_EMAIL_VERIFICATION === "true";
+
 export const auth = betterAuth({
   appName: "Lusic",
   // BETTER_AUTH_SECRET and BETTER_AUTH_URL are read from the environment.
@@ -14,7 +17,7 @@ export const auth = betterAuth({
 
   emailAndPassword: {
     enabled: true,
-    requireEmailVerification: true,
+    requireEmailVerification,
     minPasswordLength: 8,
     revokeSessionsOnPasswordReset: true,
     sendResetPassword: async ({ user, url }) => {
@@ -28,8 +31,8 @@ export const auth = betterAuth({
   },
 
   emailVerification: {
-    sendOnSignUp: true,
-    sendOnSignIn: true,
+    sendOnSignUp: requireEmailVerification,
+    sendOnSignIn: requireEmailVerification,
     autoSignInAfterVerification: true,
     sendVerificationEmail: async ({ user, url }) => {
       void sendEmail({
