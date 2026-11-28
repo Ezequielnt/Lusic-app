@@ -1,8 +1,8 @@
-# Entorno de desarrollo de Lusic
+# Lusic development environment
 #
-#   docker compose up -d                 -> solo base de datos (para usar con `npm run dev`)
-#   docker compose --profile app up -d   -> base de datos + app en contenedor
-#   docker compose --profile tools up -d -> añade Adminer (UI web para la BD)
+#   docker compose up -d                 -> database only (use with `npm run dev`)
+#   docker compose --profile app up -d   -> database + app in a container
+#   docker compose --profile tools up -d -> adds Adminer (web UI for the database)
 
 name: lusic
 

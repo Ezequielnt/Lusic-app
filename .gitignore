@@ -1,7 +1,12 @@
-# Dependencias
+# Dependencies
 node_modules/
 .pnp
 .pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
 
 # Next.js / build
 .next/
@@ -13,7 +18,7 @@ next-env.d.ts
 # Tests
 coverage/
 
-# Variables de entorno (solo se versiona el ejemplo)
+# Environment variables (only the example is committed)
 .env
 .env.*
 !.env.example
@@ -22,13 +27,15 @@ coverage/
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+.pnpm-debug.log*
 
-# Sistema / editores
+# OS / editors
 .DS_Store
+Thumbs.db
 *.pem
 .vscode/*
 !.vscode/extensions.json
 .idea/
 
-# Despliegue
+# Deployment
 .vercel

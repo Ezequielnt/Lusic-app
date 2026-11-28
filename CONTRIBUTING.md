@@ -1,19 +1,19 @@
-# Cómo contribuir a Lusic
+# Contributing to Lusic
 
-¡Gracias por tu interés!
+Thanks for your interest!
 
-## Flujo de trabajo
+## Workflow
 
-1. Haz un fork del repositorio y crea una rama desde `main`: `feat/nombre-corto`, `fix/nombre-corto`, `docs/...`.
-2. Usa [Conventional Commits](https://www.conventionalcommits.org/es/) en los mensajes:
-   - `feat: añadir búsqueda de álbumes`
-   - `fix: corregir cálculo de la nota media`
-   - `docs: actualizar README`
-   - Otros tipos: `chore`, `refactor`, `test`, `style`.
-3. Abre un Pull Request contra `main` con una descripción clara de lo que cambia y por qué.
+1. Fork the repository and create a branch from `main`: `feat/short-name`, `fix/short-name`, `docs/...`.
+2. Use [Conventional Commits](https://www.conventionalcommits.org/) for commit messages:
+   - `feat: add album search`
+   - `fix: correct average rating calculation`
+   - `docs: update README`
+   - Other types: `chore`, `refactor`, `test`, `style`.
+3. Open a Pull Request against `main` that clearly describes what changes and why.
 
-## Reglas
+## Rules
 
-- No subas secretos ni archivos `.env`.
-- Respeta los términos de uso de las APIs externas (límite de 1 petición por segundo en MusicBrainz y User-Agent identificable).
-- Al contribuir aceptas que tu código se publique bajo la licencia [AGPL-3.0](LICENSE).
+- Never commit secrets or `.env` files.
+- Respect the terms of use of external APIs (MusicBrainz allows 1 request per second and requires an identifiable User-Agent).
+- By contributing, you agree that your code will be released under the [AGPL-3.0](LICENSE) license.

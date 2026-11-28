@@ -1,36 +1,36 @@
 # Lusic
 
-Red social para puntuar, reseñar y descubrir álbumes y artistas. Proyecto **sin fines de lucro** y de **código abierto**.
+A social network to rate, review and discover albums and artists. **Non-profit** and **open source**.
 
-## Fuentes de datos
+## Data sources
 
-- [MusicBrainz](https://musicbrainz.org/doc/MusicBrainz_API): metadatos de artistas y lanzamientos (CC0)
-- [Cover Art Archive](https://coverartarchive.org/): portadas
-- [Last.fm API](https://www.last.fm/api): información complementaria (uso no comercial)
+- [MusicBrainz](https://musicbrainz.org/doc/MusicBrainz_API): artist and release metadata (CC0)
+- [Cover Art Archive](https://coverartarchive.org/): album covers
+- [Last.fm API](https://www.last.fm/api): supplementary information (non-commercial use)
 
-## Desarrollo local
+## Local development
 
-Requisitos: Docker con Docker Compose y Node.js 24 o superior.
+Requirements: Docker with Docker Compose, and Node.js 24 or newer.
 
 ```bash
 cp .env.example .env
 
-# Solo la base de datos, con la app corriendo en tu máquina
+# Database only, with the app running on your machine
 docker compose up -d
 npm install
 npm run dev
 
-# O todo dentro de Docker
+# Or everything inside Docker
 docker compose --profile app up -d
 
-# Adminer (UI para la base de datos) en http://localhost:8080
+# Adminer (database UI) at http://localhost:8080
 docker compose --profile tools up -d
 ```
 
-## Contribuir
+## Contributing
 
-Consulta [CONTRIBUTING.md](CONTRIBUTING.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## Licencia
+## License
 
-[GNU AGPL-3.0](LICENSE). Si publicas una versión modificada de Lusic como servicio web, debes ofrecer su código fuente a los usuarios.
+[GNU AGPL-3.0](LICENSE). If you run a modified version of Lusic as a web service, you must make its source code available to its users.

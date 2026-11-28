@@ -1,18 +1,18 @@
 # syntax=docker/dockerfile:1
-# Dockerfile multi-etapa para Lusic (Next.js)
-#   dev     -> desarrollo con recarga en caliente (usado por docker-compose)
-#   runner  -> imagen de producción mínima (requiere `output: "standalone"` en next.config)
+# Multi-stage Dockerfile for Lusic (Next.js)
+#   dev     -> development with hot reload (used by docker-compose)
+#   runner  -> minimal production image (requires `output: "standalone"` in next.config)
 
 ARG NODE_VERSION=24-alpine
 
-# ---------- Dependencias ----------
+# ---------- Dependencies ----------
 FROM node:${NODE_VERSION} AS deps
 WORKDIR /app
 RUN apk add --no-cache libc6-compat
 COPY package.json package-lock.json* ./
 RUN npm ci
 
-# ---------- Desarrollo ----------
+# ---------- Development ----------
 FROM node:${NODE_VERSION} AS dev
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
@@ -29,7 +29,7 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 RUN npm run build
 
-# ---------- Producción ----------
+# ---------- Production ----------
 FROM node:${NODE_VERSION} AS runner
 WORKDIR /app
 ENV NODE_ENV=production \
