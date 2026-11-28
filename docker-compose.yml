@@ -1,0 +1,58 @@
+# Entorno de desarrollo de Lusic
+#
+#   docker compose up -d                 -> solo base de datos (para usar con `npm run dev`)
+#   docker compose --profile app up -d   -> base de datos + app en contenedor
+#   docker compose --profile tools up -d -> añade Adminer (UI web para la BD)
+
+name: lusic
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-lusic}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-lusic}
+      POSTGRES_DB: ${POSTGRES_DB:-lusic}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    profiles: ["app"]
+    build:
+      context: .
+      target: dev
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-lusic}:${POSTGRES_PASSWORD:-lusic}@db:5432/${POSTGRES_DB:-lusic}
+      WATCHPACK_POLLING: "true"
+    env_file:
+      - path: .env
+        required: false
+    ports:
+      - "${APP_PORT:-3000}:3000"
+    volumes:
+      - .:/app
+      - /app/node_modules
+      - /app/.next
+    depends_on:
+      db:
+        condition: service_healthy
+
+  adminer:
+    profiles: ["tools"]
+    image: adminer:latest
+    restart: unless-stopped
+    ports:
+      - "${ADMINER_PORT:-8080}:8080"
+    depends_on:
+      - db
+
+volumes:
+  db-data:
