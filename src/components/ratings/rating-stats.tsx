@@ -4,7 +4,7 @@ import { StarIcon } from "./star-icon";
 /** Community average plus a 10-bar histogram (½ star to 5 stars). */
 export function RatingStatsView({ stats }: { stats: RatingStats }) {
   if (stats.count === 0) {
-    return <p className="text-sm text-zinc-500">No ratings yet. Be the first!</p>;
+    return <p className="text-sm text-muted">No ratings yet. Be the first!</p>;
   }
 
   const max = Math.max(...stats.distribution);
@@ -16,7 +16,7 @@ export function RatingStatsView({ stats }: { stats: RatingStats }) {
           {stats.average!.toFixed(1)}
           <StarIcon fill={1} className="size-6" />
         </span>
-        <span className="text-xs text-zinc-500">
+        <span className="text-xs text-muted">
           {stats.count} rating{stats.count === 1 ? "" : "s"}
         </span>
       </div>
@@ -26,12 +26,12 @@ export function RatingStatsView({ stats }: { stats: RatingStats }) {
             <div
               key={i}
               title={`${(i + 1) / 2} stars: ${count}`}
-              className="flex-1 rounded-t-sm bg-zinc-400 dark:bg-zinc-600"
+              className="flex-1 rounded-t-sm bg-bar"
               style={{ height: `${max > 0 ? Math.max((count / max) * 100, count > 0 ? 8 : 2) : 2}%` }}
             />
           ))}
         </div>
-        <div className="flex justify-between text-[10px] text-zinc-500" aria-hidden="true">
+        <div className="flex justify-between text-[10px] text-muted" aria-hidden="true">
           <span>½</span>
           <span>5</span>
         </div>

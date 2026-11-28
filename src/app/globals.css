@@ -1,26 +1,75 @@
 @import "tailwindcss";
 
+/*
+ * Lusic design tokens.
+ * Light: "listening room" — warm paper tones with an amber accent.
+ * Dark:  "midnight"       — deep ink blue with a coral accent.
+ * Components use these tokens (bg-surface, text-muted, border-line…), never raw colors.
+ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #fbf8f3;
+  --foreground: #231c14;
+  --muted: #74675a;
+  --surface: #f2ebe1;
+  --surface-strong: #e9e0d3;
+  --line: #e8dfd2;
+  --line-strong: #d4c6b2;
+  /* Buttons and links. Darker than the star amber so white text stays readable (4.5:1). */
+  --accent: #a8650a;
+  --on-accent: #ffffff;
+  --star: #d8890f;
+  --star-off: #e2d6c4;
+  --bar: #cbb796;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0d1424;
+    --foreground: #e6ecf7;
+    --muted: #8b98b3;
+    --surface: #142039;
+    --surface-strong: #1a2846;
+    --line: #1c2740;
+    --line-strong: #2b3a5c;
+    --accent: #ff6f61;
+    --on-accent: #1a0806;
+    --star: #ff8a6b;
+    --star-off: #26355a;
+    --bar: #3c4f78;
+    color-scheme: dark;
+  }
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-muted: var(--muted);
+  --color-surface: var(--surface);
+  --color-surface-strong: var(--surface-strong);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-star: var(--star);
+  --color-star-off: var(--star-off);
+  --color-bar: var(--bar);
+  --font-sans: var(--font-inter);
+  --font-display: var(--font-space-grotesk);
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans), system-ui, sans-serif;
+}
+
+/* Headings use the display face. */
+h1,
+h2,
+h3 {
+  font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--accent) 30%, transparent);
 }

@@ -33,7 +33,7 @@ async function Feed() {
 
   return (
     <div className="flex flex-col gap-6">
-      <p className="rounded-xl border border-zinc-200 p-4 text-sm text-zinc-600 dark:border-zinc-800 dark:text-zinc-400">
+      <p className="rounded-xl border border-line p-4 text-sm text-muted">
         {following === 0
           ? "You're not following anyone yet. Follow people to see their ratings and reviews here."
           : "The people you follow haven't rated anything yet."}{" "}

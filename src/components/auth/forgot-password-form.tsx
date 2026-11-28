@@ -51,7 +51,7 @@ export function ForgotPasswordForm() {
       <Button type="submit" disabled={pending}>
         {pending ? "Sending…" : "Send reset link"}
       </Button>
-      <Link href="/sign-in" className="text-center text-sm text-zinc-500 underline-offset-4 hover:underline">
+      <Link href="/sign-in" className="text-center text-sm text-muted underline-offset-4 hover:underline">
         Back to sign in
       </Link>
     </form>

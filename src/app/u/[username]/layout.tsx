@@ -46,18 +46,18 @@ async function ProfileHeader({ username }: { username: string }) {
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           <div>
             <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{profile.name}</h1>
-            <p className="text-zinc-500">@{profile.username}</p>
+            <p className="text-muted">@{profile.username}</p>
           </div>
           {profile.bio && (
             <p className="whitespace-pre-line break-words text-sm leading-relaxed">{profile.bio}</p>
           )}
-          <p className="text-xs text-zinc-500">Joined {joinedFormat.format(profile.createdAt)}</p>
+          <p className="text-xs text-muted">Joined {joinedFormat.format(profile.createdAt)}</p>
         </div>
         <div className="shrink-0">
           {isSelf ? (
             <Link
               href="/settings/profile"
-              className="inline-flex h-9 items-center rounded-lg border border-zinc-300 px-4 text-sm font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-900"
+              className="inline-flex h-9 items-center rounded-lg border border-line-strong px-4 text-sm font-medium hover:bg-surface"
             >
               Edit profile
             </Link>
@@ -66,7 +66,7 @@ async function ProfileHeader({ username }: { username: string }) {
           ) : (
             <Link
               href={`/sign-in?next=${encodeURIComponent(`/u/${profile.username}`)}`}
-              className="inline-flex h-9 items-center rounded-lg bg-foreground px-4 text-sm font-medium text-background hover:opacity-90"
+              className="inline-flex h-9 items-center rounded-lg bg-accent px-4 text-sm font-medium text-on-accent hover:opacity-90"
             >
               Follow
             </Link>
@@ -79,11 +79,11 @@ async function ProfileHeader({ username }: { username: string }) {
           const content = (
             <>
               <dd className="text-lg font-semibold tabular-nums">{stat.value}</dd>
-              <dt className="text-xs text-zinc-500">{stat.label}</dt>
+              <dt className="text-xs text-muted">{stat.label}</dt>
             </>
           );
           return stat.href ? (
-            <Link key={stat.label} href={stat.href} className="flex flex-col-reverse rounded-lg py-1 hover:bg-zinc-100 dark:hover:bg-zinc-900">
+            <Link key={stat.label} href={stat.href} className="flex flex-col-reverse rounded-lg py-1 hover:bg-surface">
               {content}
             </Link>
           ) : (
@@ -102,10 +102,10 @@ async function ProfileHeader({ username }: { username: string }) {
 function HeaderSkeleton() {
   return (
     <div className="flex flex-col items-center gap-4 sm:flex-row" aria-busy="true" aria-label="Loading profile">
-      <div className="size-20 animate-pulse rounded-full bg-zinc-200 sm:size-24 dark:bg-zinc-800" />
+      <div className="size-20 animate-pulse rounded-full bg-surface-strong sm:size-24" />
       <div className="flex flex-col gap-2">
-        <div className="h-7 w-40 animate-pulse rounded bg-zinc-200 dark:bg-zinc-800" />
-        <div className="h-4 w-24 animate-pulse rounded bg-zinc-200 dark:bg-zinc-800" />
+        <div className="h-7 w-40 animate-pulse rounded bg-surface-strong" />
+        <div className="h-4 w-24 animate-pulse rounded bg-surface-strong" />
       </div>
     </div>
   );

@@ -23,9 +23,9 @@ export function AlbumCard({
           {album.title}
         </Link>
         {showArtist && album.artists && (
-          <ArtistCredit artists={album.artists} linked={false} className="line-clamp-1 text-sm text-zinc-500" />
+          <ArtistCredit artists={album.artists} linked={false} className="line-clamp-1 text-sm text-muted" />
         )}
-        {meta && <p className="text-xs text-zinc-500">{meta}</p>}
+        {meta && <p className="text-xs text-muted">{meta}</p>}
       </div>
     </article>
   );

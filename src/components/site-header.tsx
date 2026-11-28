@@ -5,16 +5,16 @@ import { ArtistAvatar } from "@/components/music/artist-avatar";
 
 export function SiteHeader() {
   return (
-    <header className="sticky top-0 z-10 border-b border-zinc-200 bg-background/80 backdrop-blur dark:border-zinc-800">
+    <header className="sticky top-0 z-10 border-b border-line bg-background/80 backdrop-blur">
       <div className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between px-4">
-        <Link href="/" className="text-lg font-semibold tracking-tight">
-          Lusic
+        <Link href="/" className="font-display text-xl font-bold tracking-tight" aria-label="Lusic home">
+          Lusic<span className="text-accent">.</span>
         </Link>
         <div className="flex items-center gap-1">
           <Link
             href="/search"
             aria-label="Search"
-            className="flex size-9 items-center justify-center rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-900"
+            className="flex size-9 items-center justify-center rounded-lg hover:bg-surface"
           >
             <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
               <circle cx="11" cy="11" r="7" />
@@ -37,12 +37,12 @@ async function UserNav() {
   if (!session) {
     return (
       <nav className="flex items-center gap-1 text-sm">
-        <Link href="/sign-in" className="rounded-lg px-3 py-2 hover:bg-zinc-100 dark:hover:bg-zinc-900">
+        <Link href="/sign-in" className="rounded-lg px-3 py-2 hover:bg-surface">
           Sign in
         </Link>
         <Link
           href="/sign-up"
-          className="rounded-lg bg-foreground px-3 py-2 font-medium text-background hover:opacity-90"
+          className="rounded-lg bg-accent px-3 py-2 font-medium text-on-accent hover:opacity-90"
         >
           Sign up
         </Link>
@@ -53,14 +53,14 @@ async function UserNav() {
   const { user } = session;
   return (
     <nav className="flex items-center gap-1 text-sm">
-      <Link href="/feed" className="rounded-lg px-3 py-2 hover:bg-zinc-100 dark:hover:bg-zinc-900">
+      <Link href="/feed" className="rounded-lg px-3 py-2 hover:bg-surface">
         Feed
       </Link>
       <Link
         href={user.username ? `/u/${user.username}` : "/settings/profile"}
         aria-label="Your profile"
         title={user.username ? `@${user.username}` : user.name}
-        className="rounded-full p-0.5 hover:ring-2 hover:ring-zinc-300 dark:hover:ring-zinc-700"
+        className="rounded-full p-0.5 hover:ring-2 hover:ring-line-strong"
       >
         <ArtistAvatar name={user.name} className="size-8 text-xs" />
       </Link>

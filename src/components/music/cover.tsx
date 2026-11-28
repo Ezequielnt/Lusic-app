@@ -21,10 +21,10 @@ export function Cover({
 
   return (
     <div
-      className={`relative aspect-square overflow-hidden rounded-md bg-zinc-200 dark:bg-zinc-800 ${className}`}
+      className={`relative aspect-square overflow-hidden rounded-md bg-surface-strong ${className}`}
     >
       {failed ? (
-        <div className="flex size-full items-center justify-center text-zinc-400" aria-label={alt} role="img">
+        <div className="flex size-full items-center justify-center text-muted" aria-label={alt} role="img">
           <svg viewBox="0 0 24 24" className="size-1/3" fill="none" stroke="currentColor" strokeWidth="1.5">
             <circle cx="12" cy="12" r="9" />
             <circle cx="12" cy="12" r="2.5" />

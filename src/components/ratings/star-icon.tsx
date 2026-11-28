@@ -8,7 +8,7 @@ const STAR_PATH =
 export function StarIcon({
   fill,
   className = "size-5",
-  filledClassName = "text-amber-500",
+  filledClassName = "text-star",
 }: {
   fill: number;
   className?: string;
@@ -16,7 +16,7 @@ export function StarIcon({
 }) {
   return (
     <span className={`relative inline-block shrink-0 ${className}`} aria-hidden="true">
-      <svg viewBox="0 0 24 24" className="absolute inset-0 size-full text-zinc-300 dark:text-zinc-700">
+      <svg viewBox="0 0 24 24" className="absolute inset-0 size-full text-star-off">
         <path d={STAR_PATH} fill="currentColor" />
       </svg>
       {fill > 0 && (

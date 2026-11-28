@@ -59,9 +59,9 @@ async function AlbumView({ mbid }: { mbid: string }) {
         />
         <div className="flex min-w-0 flex-col gap-3 text-center sm:text-left">
           <h1 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{album.title}</h1>
-          <ArtistCredit artists={album.artists} className="text-lg text-zinc-700 dark:text-zinc-300" />
-          {meta && <p className="text-sm text-zinc-500">{meta}</p>}
-          <p className="mt-4 text-xs text-zinc-500">
+          <ArtistCredit artists={album.artists} className="text-lg text-foreground" />
+          {meta && <p className="text-sm text-muted">{meta}</p>}
+          <p className="mt-4 text-xs text-muted">
             Data from{" "}
             <a
               href={`https://musicbrainz.org/release-group/${album.mbid}`}
@@ -97,8 +97,8 @@ async function AlbumCommunity({ albumId, mbid }: { albumId: string; mbid: string
   return (
     <div className="grid gap-10 md:grid-cols-[1fr_18rem]">
       <aside className="flex flex-col gap-6 md:order-2">
-        <section className="flex flex-col gap-3 rounded-xl border border-zinc-200 p-4 dark:border-zinc-800">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-500">Your rating</h2>
+        <section className="flex flex-col gap-3 rounded-xl border border-line p-4">
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">Your rating</h2>
           {userId ? (
             <>
               <RateControl target="album" targetId={albumId} initialScore={myScore} />
@@ -109,14 +109,14 @@ async function AlbumCommunity({ albumId, mbid }: { albumId: string; mbid: string
           )}
         </section>
         <section className="flex flex-col gap-3">
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-500">Ratings</h2>
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">Ratings</h2>
           <RatingStatsView stats={stats} />
         </section>
       </aside>
 
       <section className="flex flex-col gap-4 md:order-1">
         <h2 className="text-lg font-semibold">
-          Reviews {reviews.length > 0 && <span className="font-normal text-zinc-500">({reviews.length})</span>}
+          Reviews {reviews.length > 0 && <span className="font-normal text-muted">({reviews.length})</span>}
         </h2>
         <ReviewList reviews={reviews} />
       </section>
@@ -127,8 +127,8 @@ async function AlbumCommunity({ albumId, mbid }: { albumId: string; mbid: string
 function CommunitySkeleton() {
   return (
     <div className="grid gap-10 md:grid-cols-[1fr_18rem]" aria-busy="true" aria-label="Loading ratings">
-      <div className="h-32 animate-pulse rounded-xl bg-zinc-100 md:order-2 dark:bg-zinc-900" />
-      <div className="h-32 animate-pulse rounded-xl bg-zinc-100 md:order-1 dark:bg-zinc-900" />
+      <div className="h-32 animate-pulse rounded-xl bg-surface md:order-2" />
+      <div className="h-32 animate-pulse rounded-xl bg-surface md:order-1" />
     </div>
   );
 }
@@ -136,10 +136,10 @@ function CommunitySkeleton() {
 function AlbumSkeleton() {
   return (
     <div className="flex flex-col gap-6 sm:flex-row sm:gap-10" aria-busy="true" aria-label="Loading album">
-      <div className="mx-auto aspect-square w-full max-w-xs animate-pulse rounded-md bg-zinc-200 sm:mx-0 sm:w-64 md:w-72 dark:bg-zinc-800" />
+      <div className="mx-auto aspect-square w-full max-w-xs animate-pulse rounded-md bg-surface-strong sm:mx-0 sm:w-64 md:w-72" />
       <div className="flex flex-1 flex-col items-center gap-3 sm:items-start">
-        <div className="h-9 w-2/3 animate-pulse rounded bg-zinc-200 dark:bg-zinc-800" />
-        <div className="h-6 w-1/3 animate-pulse rounded bg-zinc-200 dark:bg-zinc-800" />
+        <div className="h-9 w-2/3 animate-pulse rounded bg-surface-strong" />
+        <div className="h-6 w-1/3 animate-pulse rounded bg-surface-strong" />
       </div>
     </div>
   );

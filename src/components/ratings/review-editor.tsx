@@ -62,10 +62,10 @@ export function ReviewEditor({ albumId, initialBody }: { albumId: string; initia
         rows={6}
         maxLength={REVIEW_MAX_LENGTH}
         placeholder="What did you think?"
-        className="w-full resize-y rounded-lg border border-zinc-300 bg-transparent p-3 text-base outline-none transition focus:border-foreground focus:ring-2 focus:ring-foreground/20 dark:border-zinc-700"
+        className="w-full resize-y rounded-lg border border-line-strong bg-transparent p-3 text-base outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/25"
       />
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs text-zinc-500 tabular-nums">
+        <span className="text-xs text-muted tabular-nums">
           {body.length}/{REVIEW_MAX_LENGTH}
         </span>
         <div className="flex items-center gap-2">

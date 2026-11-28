@@ -69,9 +69,9 @@ export function ProfileForm({
           rows={4}
           maxLength={PROFILE_LIMITS.bio}
           placeholder="A few words about your taste in music"
-          className="w-full resize-y rounded-lg border border-zinc-300 bg-transparent p-3 text-base outline-none transition focus:border-foreground focus:ring-2 focus:ring-foreground/20 dark:border-zinc-700"
+          className="w-full resize-y rounded-lg border border-line-strong bg-transparent p-3 text-base outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/25"
         />
-        <p className="text-right text-xs text-zinc-500 tabular-nums">
+        <p className="text-right text-xs text-muted tabular-nums">
           {bio.length}/{PROFILE_LIMITS.bio}
         </p>
       </div>

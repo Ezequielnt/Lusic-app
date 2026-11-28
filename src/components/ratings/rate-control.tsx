@@ -56,7 +56,7 @@ export function RateControl({
                   onFocus={() => setHover(value)}
                   onBlur={() => setHover(null)}
                   onClick={() => rate(score === value ? null : value)}
-                  className={`absolute inset-y-0 w-1/2 cursor-pointer rounded-sm focus-visible:outline-2 focus-visible:outline-foreground ${
+                  className={`absolute inset-y-0 w-1/2 cursor-pointer rounded-sm focus-visible:outline-2 focus-visible:outline-accent ${
                     value % 2 === 1 ? "left-0" : "right-0"
                   }`}
                 />
@@ -64,7 +64,7 @@ export function RateControl({
             </span>
           ))}
         </div>
-        <span className="min-w-16 text-sm text-zinc-500" aria-live="polite">
+        <span className="min-w-16 text-sm text-muted" aria-live="polite">
           {shown ? `${shown / 2} / 5` : "Not rated"}
         </span>
       </div>
@@ -72,7 +72,7 @@ export function RateControl({
         <button
           type="button"
           onClick={() => rate(null)}
-          className="self-start text-xs text-zinc-500 underline-offset-4 hover:text-foreground hover:underline"
+          className="self-start text-xs text-muted underline-offset-4 hover:text-foreground hover:underline"
         >
           Remove rating
         </button>

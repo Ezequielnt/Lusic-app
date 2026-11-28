@@ -4,17 +4,17 @@ import { ArtistAvatar } from "@/components/music/artist-avatar";
 import { profileHref } from "./user-link";
 
 export function UserList({ users, empty }: { users: PublicUser[]; empty: string }) {
-  if (users.length === 0) return <p className="py-6 text-sm text-zinc-500">{empty}</p>;
+  if (users.length === 0) return <p className="py-6 text-sm text-muted">{empty}</p>;
 
   return (
-    <ul className="divide-y divide-zinc-200 dark:divide-zinc-800">
+    <ul className="divide-y divide-line">
       {users.map((user) => {
         const content = (
           <>
             <ArtistAvatar name={user.name} className="size-10 text-sm" />
             <div className="min-w-0">
               <p className="truncate font-medium">{user.name}</p>
-              {user.username && <p className="truncate text-sm text-zinc-500">@{user.username}</p>}
+              {user.username && <p className="truncate text-sm text-muted">@{user.username}</p>}
             </div>
           </>
         );
@@ -24,7 +24,7 @@ export function UserList({ users, empty }: { users: PublicUser[]; empty: string 
             {href ? (
               <Link
                 href={href}
-                className="-mx-2 flex items-center gap-3 rounded-lg px-2 py-3 hover:bg-zinc-100 dark:hover:bg-zinc-900"
+                className="-mx-2 flex items-center gap-3 rounded-lg px-2 py-3 hover:bg-surface"
               >
                 {content}
               </Link>

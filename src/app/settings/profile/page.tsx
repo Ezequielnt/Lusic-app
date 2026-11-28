@@ -13,7 +13,7 @@ export default function ProfileSettingsPage() {
   return (
     <main className="mx-auto flex w-full max-w-md flex-col gap-6 px-4 py-6 sm:py-10">
       <h1 className="text-2xl font-semibold tracking-tight">Edit profile</h1>
-      <Suspense fallback={<div className="h-96 animate-pulse rounded-xl bg-zinc-100 dark:bg-zinc-900" />}>
+      <Suspense fallback={<div className="h-96 animate-pulse rounded-xl bg-surface" />}>
         <Settings />
       </Suspense>
     </main>
@@ -33,9 +33,9 @@ async function Settings() {
   return (
     <>
       <ProfileForm initial={{ name: profile.name, username: profile.username ?? "", bio: profile.bio ?? "" }} />
-      <div className="flex items-center justify-between border-t border-zinc-200 pt-4 text-sm dark:border-zinc-800">
+      <div className="flex items-center justify-between border-t border-line pt-4 text-sm">
         {profile.username ? (
-          <Link href={`/u/${profile.username}`} className="text-zinc-500 underline-offset-4 hover:underline">
+          <Link href={`/u/${profile.username}`} className="text-muted underline-offset-4 hover:underline">
             View your profile
           </Link>
         ) : (

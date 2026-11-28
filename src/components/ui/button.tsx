@@ -4,10 +4,10 @@ type Variant = "primary" | "secondary" | "ghost";
 
 const variants: Record<Variant, string> = {
   primary:
-    "bg-foreground text-background hover:opacity-90 disabled:opacity-50",
+    "bg-accent text-on-accent hover:opacity-90 disabled:opacity-50",
   secondary:
-    "border border-zinc-300 bg-transparent hover:bg-zinc-100 disabled:opacity-50 dark:border-zinc-700 dark:hover:bg-zinc-900",
-  ghost: "bg-transparent hover:bg-zinc-100 disabled:opacity-50 dark:hover:bg-zinc-900",
+    "border border-line-strong bg-transparent hover:bg-surface disabled:opacity-50  ",
+  ghost: "bg-transparent hover:bg-surface disabled:opacity-50 ",
 };
 
 export function Button({

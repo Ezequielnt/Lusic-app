@@ -14,10 +14,10 @@ export function Field({
       <input
         id={id}
         name={id}
-        className="h-11 rounded-lg border border-zinc-300 bg-transparent px-3 text-base outline-none transition focus:border-foreground focus:ring-2 focus:ring-foreground/20 dark:border-zinc-700"
+        className="h-11 rounded-lg border border-line-strong bg-transparent px-3 text-base outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/25"
         {...props}
       />
-      {hint && <p className="text-xs text-zinc-500">{hint}</p>}
+      {hint && <p className="text-xs text-muted">{hint}</p>}
     </div>
   );
 }

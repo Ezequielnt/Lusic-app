@@ -48,7 +48,7 @@ function SearchTabs({ q, type }: { q: string; type: SearchType }) {
     { value: "albums", label: "Albums" },
   ];
   return (
-    <nav className="flex gap-1 border-b border-zinc-200 dark:border-zinc-800">
+    <nav className="flex gap-1 border-b border-line">
       {tabs.map((tab) => (
         <Link
           key={tab.value}
@@ -56,8 +56,8 @@ function SearchTabs({ q, type }: { q: string; type: SearchType }) {
           aria-current={tab.value === type ? "page" : undefined}
           className={`-mb-px border-b-2 px-3 py-2 text-sm font-medium ${
             tab.value === type
-              ? "border-foreground text-foreground"
-              : "border-transparent text-zinc-500 hover:text-foreground"
+              ? "border-accent text-foreground"
+              : "border-transparent text-muted hover:text-foreground"
           }`}
         >
           {tab.label}
@@ -97,7 +97,7 @@ async function ArtistResults({ q }: { q: string }) {
   if (artists.length === 0) return <NoResults q={q} />;
 
   return (
-    <ul className="divide-y divide-zinc-200 dark:divide-zinc-800">
+    <ul className="divide-y divide-line">
       {artists.map((artist) => {
         const meta = [artistTypeLabel(artist.type), countryName(artist.country), artist.disambiguation]
           .filter(Boolean)
@@ -106,12 +106,12 @@ async function ArtistResults({ q }: { q: string }) {
           <li key={artist.mbid}>
             <Link
               href={`/artist/${artist.mbid}`}
-              className="-mx-2 flex items-center gap-3 rounded-lg px-2 py-3 hover:bg-zinc-100 dark:hover:bg-zinc-900"
+              className="-mx-2 flex items-center gap-3 rounded-lg px-2 py-3 hover:bg-surface"
             >
               <ArtistAvatar name={artist.name} className="size-12 text-sm" />
               <div className="min-w-0">
                 <p className="truncate font-medium">{artist.name}</p>
-                {meta && <p className="truncate text-sm text-zinc-500">{meta}</p>}
+                {meta && <p className="truncate text-sm text-muted">{meta}</p>}
               </div>
             </Link>
           </li>
@@ -122,7 +122,7 @@ async function ArtistResults({ q }: { q: string }) {
 }
 
 function NoResults({ q }: { q: string }) {
-  return <p className="py-10 text-center text-zinc-500">No results for &ldquo;{q}&rdquo;.</p>;
+  return <p className="py-10 text-center text-muted">No results for &ldquo;{q}&rdquo;.</p>;
 }
 
 function SearchError() {
@@ -135,8 +135,8 @@ function ResultsSkeleton({ type }: { type: SearchType }) {
       <div className="flex flex-col gap-4" aria-busy="true" aria-label="Loading results">
         {Array.from({ length: 6 }, (_, i) => (
           <div key={i} className="flex items-center gap-3">
-            <div className="size-12 animate-pulse rounded-full bg-zinc-200 dark:bg-zinc-800" />
-            <div className="h-4 w-40 animate-pulse rounded bg-zinc-200 dark:bg-zinc-800" />
+            <div className="size-12 animate-pulse rounded-full bg-surface-strong" />
+            <div className="h-4 w-40 animate-pulse rounded bg-surface-strong" />
           </div>
         ))}
       </div>
@@ -150,8 +150,8 @@ function ResultsSkeleton({ type }: { type: SearchType }) {
     >
       {Array.from({ length: 10 }, (_, i) => (
         <div key={i} className="flex flex-col gap-2">
-          <div className="aspect-square animate-pulse rounded-md bg-zinc-200 dark:bg-zinc-800" />
-          <div className="h-4 w-3/4 animate-pulse rounded bg-zinc-200 dark:bg-zinc-800" />
+          <div className="aspect-square animate-pulse rounded-md bg-surface-strong" />
+          <div className="h-4 w-3/4 animate-pulse rounded bg-surface-strong" />
         </div>
       ))}
     </div>

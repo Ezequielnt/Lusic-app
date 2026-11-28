@@ -8,7 +8,7 @@ const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
 ];
 
 /** "5 minutes ago", "yesterday"…; dates older than a week are shown in full. */
-export function RelativeTime({ date, className = "text-xs text-zinc-500" }: { date: Date; className?: string }) {
+export function RelativeTime({ date, className = "text-xs text-muted" }: { date: Date; className?: string }) {
   // Server Component: rendered once per request, so reading the clock is fine.
   // eslint-disable-next-line react-hooks/purity
   const diff = date.getTime() - Date.now();

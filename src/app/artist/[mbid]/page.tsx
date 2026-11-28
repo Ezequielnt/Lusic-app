@@ -43,21 +43,21 @@ async function ArtistView({ mbid }: { mbid: string }) {
         <ArtistAvatar name={artist.name} className="size-24 text-2xl sm:size-28" />
         <div className="flex min-w-0 flex-col gap-1">
           <h1 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{artist.name}</h1>
-          {meta && <p className="text-sm text-zinc-500">{meta}</p>}
-          {artist.disambiguation && <p className="text-sm text-zinc-500">{artist.disambiguation}</p>}
+          {meta && <p className="text-sm text-muted">{meta}</p>}
+          {artist.disambiguation && <p className="text-sm text-muted">{artist.disambiguation}</p>}
         </div>
       </header>
 
-      <Suspense fallback={<div className="h-28 animate-pulse rounded-xl bg-zinc-100 dark:bg-zinc-900" />}>
+      <Suspense fallback={<div className="h-28 animate-pulse rounded-xl bg-surface" />}>
         <ArtistRating artistId={artist.id} mbid={artist.mbid} />
       </Suspense>
 
-      {sections.length === 0 && <p className="text-zinc-500">No albums or EPs found for this artist.</p>}
+      {sections.length === 0 && <p className="text-muted">No albums or EPs found for this artist.</p>}
 
       {sections.map((section) => (
         <section key={section.title} className="flex flex-col gap-4">
           <h2 className="text-lg font-semibold">
-            {section.title} <span className="font-normal text-zinc-500">({section.albums.length})</span>
+            {section.title} <span className="font-normal text-muted">({section.albums.length})</span>
           </h2>
           <ul className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
             {section.albums.map((album) => (
@@ -69,7 +69,7 @@ async function ArtistView({ mbid }: { mbid: string }) {
         </section>
       ))}
 
-      <p className="text-xs text-zinc-500">
+      <p className="text-xs text-muted">
         Data from{" "}
         <a
           href={`https://musicbrainz.org/artist/${artist.mbid}`}
@@ -95,9 +95,9 @@ async function ArtistRating({ artistId, mbid }: { artistId: string; mbid: string
   ]);
 
   return (
-    <div className="grid gap-6 rounded-xl border border-zinc-200 p-4 sm:grid-cols-2 dark:border-zinc-800">
+    <div className="grid gap-6 rounded-xl border border-line p-4 sm:grid-cols-2">
       <section className="flex flex-col gap-3">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-500">Your rating</h2>
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">Your rating</h2>
         {userId ? (
           <RateControl target="artist" targetId={artistId} initialScore={myScore} />
         ) : (
@@ -105,7 +105,7 @@ async function ArtistRating({ artistId, mbid }: { artistId: string; mbid: string
         )}
       </section>
       <section className="flex flex-col gap-3">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-zinc-500">Ratings</h2>
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">Ratings</h2>
         <RatingStatsView stats={stats} />
       </section>
     </div>
@@ -129,12 +129,12 @@ function ArtistSkeleton() {
   return (
     <div className="flex flex-col gap-10" aria-busy="true" aria-label="Loading artist">
       <div className="flex flex-col items-center gap-4 sm:flex-row">
-        <div className="size-24 animate-pulse rounded-full bg-zinc-200 sm:size-28 dark:bg-zinc-800" />
-        <div className="h-9 w-48 animate-pulse rounded bg-zinc-200 dark:bg-zinc-800" />
+        <div className="size-24 animate-pulse rounded-full bg-surface-strong sm:size-28" />
+        <div className="h-9 w-48 animate-pulse rounded bg-surface-strong" />
       </div>
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
         {Array.from({ length: 10 }, (_, i) => (
-          <div key={i} className="aspect-square animate-pulse rounded-md bg-zinc-200 dark:bg-zinc-800" />
+          <div key={i} className="aspect-square animate-pulse rounded-md bg-surface-strong" />
         ))}
       </div>
     </div>

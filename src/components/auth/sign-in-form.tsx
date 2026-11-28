@@ -55,7 +55,7 @@ export function SignInForm() {
         <Field id="identifier" label="Email or username" autoComplete="username" required />
         <Field id="password" label="Password" type="password" autoComplete="current-password" required />
         <div className="-mt-2 text-right">
-          <Link href="/forgot-password" className="text-sm text-zinc-500 underline-offset-4 hover:underline">
+          <Link href="/forgot-password" className="text-sm text-muted underline-offset-4 hover:underline">
             Forgot your password?
           </Link>
         </div>
@@ -65,7 +65,7 @@ export function SignInForm() {
         </Button>
       </form>
 
-      <p className="text-center text-sm text-zinc-500">
+      <p className="text-center text-sm text-muted">
         New to Lusic?{" "}
         <Link href={next === "/" ? "/sign-up" : `/sign-up?next=${encodeURIComponent(next)}`} className="font-medium text-foreground underline-offset-4 hover:underline">
           Create an account

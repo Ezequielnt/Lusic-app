@@ -10,7 +10,7 @@ export function ArtistAvatar({ name, className = "" }: { name: string; className
   return (
     <div
       aria-hidden="true"
-      className={`flex aspect-square shrink-0 items-center justify-center rounded-full bg-zinc-200 font-semibold text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300 ${className}`}
+      className={`flex aspect-square shrink-0 items-center justify-center rounded-full bg-surface-strong font-semibold text-muted ${className}`}
     >
       {initials || "?"}
     </div>
