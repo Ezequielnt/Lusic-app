@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Space_Grotesk } from "next/font/google";
+import { Suspense } from "react";
+import { BottomNavPlaceholder, BottomNavWithSession } from "@/components/bottom-nav-session";
 import { SiteHeader } from "@/components/site-header";
 import "./globals.css";
 
@@ -25,6 +27,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  // Lets the page use the full screen on phones with a notch / home indicator.
+  viewportFit: "cover",
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#fbf8f3" },
     { media: "(prefers-color-scheme: dark)", color: "#0d1424" },
@@ -37,9 +41,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${inter.variable} ${spaceGrotesk.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">
+      {/* On phones, leave room at the bottom for the fixed bottom nav. */}
+      <body className="flex min-h-full flex-col pb-[calc(4rem+env(safe-area-inset-bottom))] sm:pb-0">
         <SiteHeader />
         {children}
+        <Suspense fallback={<BottomNavPlaceholder />}>
+          <BottomNavWithSession />
+        </Suspense>
       </body>
     </html>
   );

@@ -92,6 +92,18 @@ export async function searchArtists(query: string, limit = 25) {
   return data?.artists ?? [];
 }
 
+/**
+ * Albums and EPs credited to any of the given artists, in one request.
+ * Returns at most `limit` results (not sorted by date), so very prolific
+ * artists can crowd out others; callers treat the result as best effort.
+ */
+export async function searchReleaseGroupsByArtists(artistMbids: string[], limit = 100) {
+  if (artistMbids.length === 0) return [];
+  const q = `arid:(${artistMbids.join(" OR ")}) AND (primarytype:album OR primarytype:ep)`;
+  const data = await mbFetch<MbReleaseGroupSearch>("release-group", { query: q, limit: String(limit) });
+  return data?.["release-groups"] ?? [];
+}
+
 export function getReleaseGroup(mbid: string) {
   return mbFetch<MbReleaseGroup>(`release-group/${mbid}`, { inc: "artist-credits" });
 }

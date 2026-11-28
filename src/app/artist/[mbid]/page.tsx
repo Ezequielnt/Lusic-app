@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { getArtist, isMbid, type ArtistDetail } from "@/lib/music/catalog";
 import { AlbumCard } from "@/components/music/album-card";
-import { ArtistAvatar } from "@/components/music/artist-avatar";
+import { ArtistImage } from "@/components/music/artist-image";
 import { artistTypeLabel, countryName } from "@/components/music/labels";
 import { RateControl } from "@/components/ratings/rate-control";
 import { RatingStatsView } from "@/components/ratings/rating-stats";
@@ -40,7 +40,13 @@ async function ArtistView({ mbid }: { mbid: string }) {
   return (
     <article className="flex flex-col gap-10">
       <header className="flex flex-col items-center gap-4 text-center sm:flex-row sm:text-left">
-        <ArtistAvatar name={artist.name} className="size-24 text-2xl sm:size-28" />
+        <ArtistImage
+          name={artist.name}
+          releaseMbids={artist.imageMbids}
+          size={500}
+          priority
+          className="size-28 text-2xl shadow-sm sm:size-32"
+        />
         <div className="flex min-w-0 flex-col gap-1">
           <h1 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{artist.name}</h1>
           {meta && <p className="text-sm text-muted">{meta}</p>}
@@ -129,7 +135,7 @@ function ArtistSkeleton() {
   return (
     <div className="flex flex-col gap-10" aria-busy="true" aria-label="Loading artist">
       <div className="flex flex-col items-center gap-4 sm:flex-row">
-        <div className="size-24 animate-pulse rounded-full bg-surface-strong sm:size-28" />
+        <div className="size-28 animate-pulse rounded-full bg-surface-strong sm:size-32" />
         <div className="h-9 w-48 animate-pulse rounded bg-surface-strong" />
       </div>
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">

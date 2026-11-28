@@ -3,9 +3,10 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { searchAlbums, searchArtists } from "@/lib/music/catalog";
 import { AlbumCard } from "@/components/music/album-card";
-import { ArtistAvatar } from "@/components/music/artist-avatar";
+import { ArtistImage } from "@/components/music/artist-image";
 import { artistTypeLabel, countryName } from "@/components/music/labels";
 import { SearchForm } from "@/components/search-form";
+import { ShowMore } from "@/components/show-more";
 import { Alert } from "@/components/ui/alert";
 
 export const metadata: Metadata = { title: "Search" };
@@ -77,13 +78,14 @@ async function AlbumResults({ q }: { q: string }) {
   if (albums.length === 0) return <NoResults q={q} />;
 
   return (
-    <ul className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-      {albums.map((album) => (
+    <ShowMore
+      className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5"
+      items={albums.map((album) => (
         <li key={album.mbid}>
           <AlbumCard album={album} />
         </li>
       ))}
-    </ul>
+    />
   );
 }
 
@@ -97,8 +99,9 @@ async function ArtistResults({ q }: { q: string }) {
   if (artists.length === 0) return <NoResults q={q} />;
 
   return (
-    <ul className="divide-y divide-line">
-      {artists.map((artist) => {
+    <ShowMore
+      className="divide-y divide-line"
+      items={artists.map((artist) => {
         const meta = [artistTypeLabel(artist.type), countryName(artist.country), artist.disambiguation]
           .filter(Boolean)
           .join(" · ");
@@ -108,7 +111,7 @@ async function ArtistResults({ q }: { q: string }) {
               href={`/artist/${artist.mbid}`}
               className="-mx-2 flex items-center gap-3 rounded-lg px-2 py-3 hover:bg-surface"
             >
-              <ArtistAvatar name={artist.name} className="size-12 text-sm" />
+              <ArtistImage name={artist.name} releaseMbids={artist.imageMbids} size={250} className="size-12 text-sm" />
               <div className="min-w-0">
                 <p className="truncate font-medium">{artist.name}</p>
                 {meta && <p className="truncate text-sm text-muted">{meta}</p>}
@@ -117,7 +120,7 @@ async function ArtistResults({ q }: { q: string }) {
           </li>
         );
       })}
-    </ul>
+    />
   );
 }
 

@@ -1,14 +1,18 @@
 import "server-only";
-import { asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { cacheLife } from "next/cache";
 import { cache } from "react";
 import { db } from "@/db";
 import { album, albumArtist, artist } from "@/db/schema";
 import * as mb from "@/lib/musicbrainz/client";
+import { coverArtUrl } from "./cover-art";
 import type { MbArtist, MbArtistCredit, MbReleaseGroup } from "@/lib/musicbrainz/types";
 
 // Cached MusicBrainz data is refreshed after this long.
 const STALE_AFTER_MS = 30 * 24 * 60 * 60 * 1000;
+
+// How many recent covers to offer as an artist's picture.
+const ARTIST_IMAGE_CANDIDATES = 3;
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type AlbumType = (typeof album.$inferSelect)["type"];
@@ -32,6 +36,11 @@ export type ArtistSummary = {
   type: ArtistType;
   country: string | null;
   disambiguation: string | null;
+  /**
+   * Release groups whose covers can stand in for an artist photo, newest
+   * first. The UI tries them in order, since not every release has a cover.
+   */
+  imageMbids: string[];
 };
 
 export type AlbumDetail = AlbumSummary & { id: string; firstReleaseDate: string | null };
@@ -49,9 +58,7 @@ export function isMbid(value: string) {
   return MBID_PATTERN.test(value);
 }
 
-export function coverArtUrl(releaseGroupMbid: string, size: 250 | 500 | 1200 = 250) {
-  return `https://coverartarchive.org/release-group/${releaseGroupMbid}/front-${size}`;
-}
+export { coverArtUrl };
 
 function yearOf(date: string | null | undefined) {
   return date ? date.slice(0, 4) : null;
@@ -124,23 +131,108 @@ function summarizeArtist(a: MbArtist): ArtistSummary {
     type: toArtistType(a.type),
     country: a.country ?? null,
     disambiguation: a.disambiguation || null,
+    imageMbids: [],
   };
+}
+
+/** Newest-first release group mbids, undated ones last. */
+function newestFirst(releases: { mbid: string; date: string | null | undefined }[]) {
+  return [...releases]
+    .sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""))
+    .slice(0, ARTIST_IMAGE_CANDIDATES)
+    .map((release) => release.mbid);
+}
+
+type ArtistReleases = { imageMbids: string[]; releaseCount: number };
+type Release = { mbid: string; date: string | null | undefined };
+
+function summarizeReleases(byArtist: Map<string, Release[]>) {
+  const result = new Map<string, ArtistReleases>();
+  for (const [mbid, releases] of byArtist) {
+    result.set(mbid, { imageMbids: newestFirst(releases), releaseCount: releases.length });
+  }
+  return result;
+}
+
+/** Recent covers and release counts for artists whose discography is stored locally. */
+async function storedArtistReleases(artistMbids: string[]) {
+  if (artistMbids.length === 0) return new Map<string, ArtistReleases>();
+
+  const rows = await db
+    .select({ artistMbid: artist.mbid, albumMbid: album.mbid, date: album.firstReleaseDate })
+    .from(albumArtist)
+    .innerJoin(artist, eq(artist.id, albumArtist.artistId))
+    .innerJoin(album, eq(album.id, albumArtist.albumId))
+    .where(and(inArray(artist.mbid, artistMbids), isNotNull(artist.syncedAt)));
+
+  const byArtist = new Map<string, Release[]>();
+  for (const row of rows) {
+    byArtist.set(row.artistMbid, [...(byArtist.get(row.artistMbid) ?? []), { mbid: row.albumMbid, date: row.date }]);
+  }
+  return summarizeReleases(byArtist);
+}
+
+/** Recent covers and release counts for other artists, from one MusicBrainz search. Best effort. */
+async function searchedArtistReleases(artistMbids: string[]) {
+  if (artistMbids.length === 0) return new Map<string, ArtistReleases>();
+
+  let releaseGroups: MbReleaseGroup[];
+  try {
+    releaseGroups = await mb.searchReleaseGroupsByArtists(artistMbids);
+  } catch {
+    return new Map<string, ArtistReleases>(); // Artists simply keep their initials.
+  }
+
+  const wanted = new Set(artistMbids);
+  const byArtist = new Map<string, Release[]>();
+  for (const rg of releaseGroups) {
+    for (const credit of rg["artist-credit"] ?? []) {
+      if (!wanted.has(credit.artist.id)) continue;
+      byArtist.set(credit.artist.id, [
+        ...(byArtist.get(credit.artist.id) ?? []),
+        { mbid: rg.id, date: rg["first-release-date"] },
+      ]);
+    }
+  }
+  return summarizeReleases(byArtist);
 }
 
 // ---------- Search (live, cached in memory for a few hours) ----------
 
+/** How many results a search loads; the page reveals them 10 at a time. */
+export const SEARCH_RESULT_LIMIT = 50;
+
 export async function searchAlbums(query: string): Promise<AlbumSummary[]> {
   "use cache";
   cacheLife("hours");
-  const results = await mb.searchReleaseGroups(query);
+  const results = await mb.searchReleaseGroups(query, SEARCH_RESULT_LIMIT);
   return results.map(summarizeReleaseGroup);
 }
 
+/**
+ * Artists matching `query`, best matches first. MusicBrainz has no popularity
+ * data, so among equally good matches, artists with more albums/EPs come first.
+ */
 export async function searchArtists(query: string): Promise<ArtistSummary[]> {
   "use cache";
   cacheLife("hours");
-  const results = await mb.searchArtists(query);
-  return results.map(summarizeArtist);
+  const results = await mb.searchArtists(query, SEARCH_RESULT_LIMIT);
+  const mbids = results.map((a) => a.id);
+
+  // Prefer full local discographies; ask MusicBrainz only about the rest.
+  const stored = await storedArtistReleases(mbids);
+  const searched = await searchedArtistReleases(mbids.filter((mbid) => !stored.has(mbid)));
+  const releasesOf = (mbid: string) => stored.get(mbid) ?? searched.get(mbid);
+
+  return results
+    .map((result, position) => ({ result, position, releases: releasesOf(result.id) }))
+    .sort(
+      (a, b) =>
+        (b.result.score ?? 0) - (a.result.score ?? 0) ||
+        (b.releases?.releaseCount ?? 0) - (a.releases?.releaseCount ?? 0) ||
+        a.position - b.position,
+    )
+    .map(({ result, releases }) => ({ ...summarizeArtist(result), imageMbids: releases?.imageMbids ?? [] }));
 }
 
 // ---------- Persistence ----------
@@ -308,6 +400,7 @@ async function findArtist(mbid: string): Promise<(ArtistDetail & { syncedAt: Dat
     type: row.type,
     country: row.country,
     disambiguation: row.disambiguation,
+    imageMbids: albums.slice(0, ARTIST_IMAGE_CANDIDATES).map((a) => a.mbid),
     syncedAt: row.syncedAt,
     albums: albums.map(({ firstReleaseDate, coverUrl, ...rest }) => ({
       ...rest,
