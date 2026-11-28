@@ -1,0 +1,48 @@
+import "server-only";
+import { betterAuth } from "better-auth";
+import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { nextCookies } from "better-auth/next-js";
+import { username } from "better-auth/plugins/username";
+import { db, schema } from "@/db";
+import { sendEmail } from "./email";
+
+export const auth = betterAuth({
+  appName: "Lusic",
+  // BETTER_AUTH_SECRET and BETTER_AUTH_URL are read from the environment.
+  database: drizzleAdapter(db, { provider: "pg", schema }),
+  telemetry: { enabled: false },
+
+  emailAndPassword: {
+    enabled: true,
+    requireEmailVerification: true,
+    minPasswordLength: 8,
+    revokeSessionsOnPasswordReset: true,
+    sendResetPassword: async ({ user, url }) => {
+      // Not awaited, so response times don't reveal whether an account exists.
+      void sendEmail({
+        to: user.email,
+        subject: "Reset your Lusic password",
+        text: `Hi ${user.name},\n\nOpen this link to choose a new password:\n${url}\n\nIf you didn't request this, you can ignore this email.`,
+      });
+    },
+  },
+
+  emailVerification: {
+    sendOnSignUp: true,
+    sendOnSignIn: true,
+    autoSignInAfterVerification: true,
+    sendVerificationEmail: async ({ user, url }) => {
+      void sendEmail({
+        to: user.email,
+        subject: "Verify your Lusic email",
+        text: `Hi ${user.name},\n\nWelcome to Lusic! Open this link to verify your email:\n${url}`,
+      });
+    },
+  },
+
+  plugins: [
+    username({ displayUsername: false }),
+    // Must be the last plugin: lets Server Actions set auth cookies.
+    nextCookies(),
+  ],
+});

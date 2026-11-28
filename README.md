@@ -27,6 +27,40 @@ docker compose --profile app up -d
 docker compose --profile tools up -d
 ```
 
+After adding or updating npm dependencies, recreate the app container so it picks them up:
+
+```bash
+docker compose --profile app up -d --build --renew-anon-volumes
+```
+
+## Database
+
+Lusic uses PostgreSQL with [Drizzle ORM](https://orm.drizzle.team/). The schema lives in `src/db/schema/`:
+
+| File | Tables |
+|---|---|
+| `auth.ts` | `user`, `session`, `account`, `verification` (Better Auth) |
+| `music.ts` | `artist`, `album`, `album_artist` (local cache of MusicBrainz data) |
+| `social.ts` | `album_rating`, `artist_rating`, `review`, `follow` |
+
+Ratings are stored as integers from 1 to 10 (half stars).
+
+```bash
+npm run db:generate -- --name <change>  # create a migration after editing the schema
+npm run db:migrate                      # apply pending migrations
+npm run db:studio                       # browse the data in Drizzle Studio
+```
+
+## Authentication
+
+Authentication uses [Better Auth](https://www.better-auth.com/) with email + password (email verification required).
+
+In development, without `RESEND_API_KEY`, verification and password-reset emails are printed to the server logs (`docker compose --profile app logs -f app`).
+
+## Production database (Supabase)
+
+Production uses a Supabase Postgres database. Set `DATABASE_URL` to the Supabase connection string and run `npm run db:migrate`. Row Level Security is enabled on every table, so Supabase's public Data API cannot read them; the app connects as the table owner and is not affected.
+
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md).
