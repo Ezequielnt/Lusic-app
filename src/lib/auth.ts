@@ -43,6 +43,12 @@ export const auth = betterAuth({
     },
   },
 
+  user: {
+    // Deleting needs the current password (checked in deleteAccount). Everything the
+    // user owns cascades from the user row.
+    deleteUser: { enabled: true },
+  },
+
   plugins: [
     username({ displayUsername: false }),
     // Must be the last plugin: lets Server Actions set auth cookies.

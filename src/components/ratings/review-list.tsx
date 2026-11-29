@@ -21,9 +21,9 @@ export function ReviewList({ reviews }: { reviews: ReviewWithAuthor[] }) {
               {review.author.username && <span className="text-muted">@{review.author.username}</span>}
               {review.score !== null && <Stars score={review.score} className="size-3.5" />}
             </div>
-            <p className="whitespace-pre-line break-words leading-relaxed text-foreground">
-              {review.body}
-            </p>
+            {review.body && (
+              <p className="whitespace-pre-line break-words leading-relaxed text-foreground">{review.body}</p>
+            )}
             <time dateTime={review.createdAt.toISOString()} className="text-xs text-muted">
               {dateFormat.format(review.createdAt)}
               {edited && " · edited"}

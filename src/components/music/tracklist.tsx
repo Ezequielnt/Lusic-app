@@ -1,0 +1,69 @@
+import type { Track, TrackRatingSummary } from "@/lib/music/tracks";
+import { formatLength } from "@/lib/music/tracks";
+import { RateControl } from "@/components/ratings/rate-control";
+import { StarIcon } from "@/components/ratings/star-icon";
+
+/** The album's songs, each with its community average and (when signed in) the user's stars. */
+export function Tracklist({
+  tracks,
+  ratings,
+  myScores,
+}: {
+  tracks: Track[];
+  ratings: TrackRatingSummary;
+  /** null when signed out. */
+  myScores: Map<string, number> | null;
+}) {
+  const multiDisc = tracks.some((t) => t.disc > 1);
+
+  return (
+    <ol className="flex flex-col">
+      {tracks.map((t, i) => {
+        const community = ratings.byTrack.get(t.id);
+        const length = formatLength(t.lengthMs);
+        const newDisc = multiDisc && (i === 0 || tracks[i - 1].disc !== t.disc);
+        return (
+          <li key={t.id} className="flex flex-col">
+            {newDisc && (
+              <p className="pt-4 pb-1 text-xs font-semibold uppercase tracking-wide text-muted first:pt-0">
+                Disc {t.disc}
+              </p>
+            )}
+            <div className="flex items-center gap-3 border-b border-line py-2.5 last:border-b-0">
+              <span className="w-6 shrink-0 text-right text-sm text-muted tabular-nums">{t.number}</span>
+              <div className="flex min-w-0 flex-1 flex-col">
+                <span className="truncate font-medium" title={t.title}>
+                  {t.title}
+                </span>
+                <span className="flex items-center gap-2 text-xs text-muted tabular-nums">
+                  {length && <span>{length}</span>}
+                  {community && (
+                    <span
+                      className="flex items-center gap-0.5"
+                      title={`${community.count} rating${community.count === 1 ? "" : "s"}`}
+                    >
+                      <StarIcon fill={1} className="size-3" />
+                      {(community.average / 2).toFixed(1)}
+                      <span className="sr-only">
+                        average from {community.count} rating{community.count === 1 ? "" : "s"}
+                      </span>
+                    </span>
+                  )}
+                </span>
+              </div>
+              {myScores && (
+                <RateControl
+                  compact
+                  target="track"
+                  targetId={t.id}
+                  initialScore={myScores.get(t.id) ?? null}
+                  label={`Rate ${t.title}`}
+                />
+              )}
+            </div>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}

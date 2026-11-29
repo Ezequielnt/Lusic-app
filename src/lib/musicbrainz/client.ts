@@ -2,6 +2,8 @@ import "server-only";
 import type {
   MbArtist,
   MbArtistSearch,
+  MbRelease,
+  MbReleaseBrowse,
   MbReleaseGroup,
   MbReleaseGroupBrowse,
   MbReleaseGroupSearch,
@@ -130,4 +132,19 @@ export async function getArtistReleaseGroups(mbid: string, max = 200) {
     if (offset + pageSize >= page["release-group-count"]) break;
   }
   return releaseGroups;
+}
+
+/** Editions of a release group (any status), with their media (formats and track counts). */
+export async function getReleaseGroupReleases(releaseGroupMbid: string) {
+  const data = await mbFetch<MbReleaseBrowse>("release", {
+    "release-group": releaseGroupMbid,
+    inc: "media",
+    limit: "100",
+  });
+  return data?.releases ?? [];
+}
+
+/** One edition with its full tracklist. */
+export function getReleaseWithTracks(releaseMbid: string) {
+  return mbFetch<MbRelease>(`release/${releaseMbid}`, { inc: "recordings" });
 }

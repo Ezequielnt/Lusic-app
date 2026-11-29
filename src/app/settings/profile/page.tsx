@@ -4,8 +4,11 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { db } from "@/db";
 import { getSession } from "@/lib/session";
+import { DeleteAccountForm } from "@/components/auth/delete-account-form";
 import { SignOutButton } from "@/components/auth/sign-out-button";
 import { ProfileForm } from "@/components/social/profile-form";
+import { Big3Manager } from "@/components/big3/big3-manager";
+import { getBig3 } from "@/lib/social/favorites";
 
 export const metadata: Metadata = { title: "Edit profile" };
 
@@ -29,10 +32,12 @@ async function Settings() {
     columns: { name: true, username: true, bio: true },
   });
   if (!profile) redirect("/sign-in");
+  const big3 = await getBig3(session.user.id);
 
   return (
     <>
       <ProfileForm initial={{ name: profile.name, username: profile.username ?? "", bio: profile.bio ?? "" }} />
+      <Big3Manager albums={big3} />
       <div className="flex items-center justify-between border-t border-line pt-4 text-sm">
         {profile.username ? (
           <Link href={`/u/${profile.username}`} className="text-muted underline-offset-4 hover:underline">
@@ -43,6 +48,7 @@ async function Settings() {
         )}
         <SignOutButton />
       </div>
+      <DeleteAccountForm />
     </>
   );
 }

@@ -89,6 +89,17 @@ export function SignUpForm() {
         <Button type="submit" disabled={pending}>
           {pending ? "Creating account…" : "Create account"}
         </Button>
+        <p className="text-center text-xs text-muted">
+          By signing up you agree to the{" "}
+          <Link href="/terms" className="underline underline-offset-2 hover:text-foreground">
+            terms
+          </Link>{" "}
+          and{" "}
+          <Link href="/privacy" className="underline underline-offset-2 hover:text-foreground">
+            privacy policy
+          </Link>
+          .
+        </p>
       </form>
 
       <p className="text-center text-sm text-muted">

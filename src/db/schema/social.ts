@@ -11,7 +11,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { user } from "./auth";
-import { album, artist } from "./music";
+import { album, artist, track } from "./music";
 
 // Ratings are stored as integers from 1 to 10, where each point is half a star:
 // 1 = ½ star, 2 = 1 star, ..., 10 = 5 stars.
@@ -62,7 +62,31 @@ export const artistRating = pgTable(
   ],
 ).enableRLS();
 
-// One written review per user per album. The star rating lives in `album_rating`.
+export const trackRating = pgTable(
+  "track_rating",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    trackId: uuid("track_id")
+      .notNull()
+      .references(() => track.id, { onDelete: "cascade" }),
+    score: smallint("score").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.trackId] }),
+    index("track_rating_track_id_idx").on(t.trackId),
+    check("track_rating_score_range", sql`${t.score} between 1 and 10`),
+  ],
+).enableRLS();
+
+// One review per user per album. The star rating lives in `album_rating`.
+// `body` is null for a rating-only review (a score posted without writing anything).
 export const review = pgTable(
   "review",
   {
@@ -73,7 +97,7 @@ export const review = pgTable(
     albumId: uuid("album_id")
       .notNull()
       .references(() => album.id, { onDelete: "cascade" }),
-    body: text("body").notNull(),
+    body: text("body"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .notNull()
@@ -83,7 +107,7 @@ export const review = pgTable(
   (t) => [
     unique("review_user_album_unique").on(t.userId, t.albumId),
     index("review_album_id_idx").on(t.albumId, t.createdAt),
-    check("review_body_not_empty", sql`length(trim(${t.body})) > 0`),
+    check("review_body_not_empty", sql`${t.body} is null or length(trim(${t.body})) > 0`),
   ],
 ).enableRLS();
 
@@ -102,5 +126,26 @@ export const follow = pgTable(
     primaryKey({ columns: [t.followerId, t.followingId] }),
     index("follow_following_id_idx").on(t.followingId),
     check("follow_not_self", sql`${t.followerId} <> ${t.followingId}`),
+  ],
+).enableRLS();
+
+// A user's "Big 3": their three favorite albums, shown on their profile in order.
+export const favoriteAlbum = pgTable(
+  "favorite_album",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    albumId: uuid("album_id")
+      .notNull()
+      .references(() => album.id, { onDelete: "cascade" }),
+    // 1 to 3, left to right.
+    position: smallint("position").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.position] }),
+    unique("favorite_album_user_album_unique").on(t.userId, t.albumId),
+    check("favorite_album_position_range", sql`${t.position} between 1 and 3`),
   ],
 ).enableRLS();

@@ -5,15 +5,31 @@ import { deleteReview, saveReview } from "@/lib/actions/ratings";
 import { REVIEW_MAX_LENGTH } from "@/lib/music/limits";
 import { Button } from "@/components/ui/button";
 
-export function ReviewEditor({ albumId, initialBody }: { albumId: string; initialBody: string | null }) {
-  const [open, setOpen] = useState(initialBody !== null);
+/**
+ * Writes, edits or deletes the user's review. With the album rated, the text is
+ * optional: publishing it empty posts a rating-only review.
+ */
+export function ReviewEditor({
+  albumId,
+  review,
+  hasRating,
+}: {
+  albumId: string;
+  /** The user's current review, or null if they haven't posted one. */
+  review: { body: string | null } | null;
+  hasRating: boolean;
+}) {
+  const posted = review !== null;
+  const initialBody = review?.body ?? null;
+  const [open, setOpen] = useState(posted);
   const [body, setBody] = useState(initialBody ?? "");
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [pending, startTransition] = useTransition();
 
   const trimmed = body.trim();
-  const unchanged = trimmed === (initialBody ?? "").trim();
+  const unchanged = posted && trimmed === (initialBody ?? "").trim();
+  const canPublish = Boolean(trimmed) || hasRating;
 
   if (!open) {
     return (
@@ -61,9 +77,12 @@ export function ReviewEditor({ albumId, initialBody }: { albumId: string; initia
         }}
         rows={6}
         maxLength={REVIEW_MAX_LENGTH}
-        placeholder="What did you think?"
+        placeholder={hasRating ? "What did you think? (optional)" : "What did you think?"}
         className="w-full resize-y rounded-lg border border-line-strong bg-transparent p-3 text-base outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/25"
       />
+      {hasRating && !trimmed && (
+        <p className="text-xs text-muted">Leave it empty to post just your rating.</p>
+      )}
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs text-muted tabular-nums">
           {body.length}/{REVIEW_MAX_LENGTH}
@@ -74,7 +93,7 @@ export function ReviewEditor({ albumId, initialBody }: { albumId: string; initia
               Saved
             </span>
           )}
-          {initialBody !== null ? (
+          {posted ? (
             <Button variant="ghost" className="h-9 px-3" onClick={handleDelete} disabled={pending}>
               Delete
             </Button>
@@ -83,8 +102,8 @@ export function ReviewEditor({ albumId, initialBody }: { albumId: string; initia
               Cancel
             </Button>
           )}
-          <Button className="h-9 px-4" onClick={handleSave} disabled={pending || !trimmed || unchanged}>
-            {pending ? "Saving…" : initialBody !== null ? "Update" : "Publish"}
+          <Button className="h-9 px-4" onClick={handleSave} disabled={pending || !canPublish || unchanged}>
+            {pending ? "Saving…" : posted ? "Update" : "Publish"}
           </Button>
         </div>
       </div>

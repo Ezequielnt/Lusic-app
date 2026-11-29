@@ -11,16 +11,6 @@ export function SiteHeader() {
           Lusic<span className="text-accent">.</span>
         </Link>
         <div className="flex items-center gap-1">
-          <Link
-            href="/search"
-            aria-label="Search"
-            className="hidden size-9 items-center justify-center rounded-lg hover:bg-surface sm:flex"
-          >
-            <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-              <circle cx="11" cy="11" r="7" />
-              <path d="m20 20-3.5-3.5" strokeLinecap="round" />
-            </svg>
-          </Link>
           {/* The session is read per request, so it streams in behind this boundary. */}
           <Suspense fallback={<div className="h-9 w-28" />}>
             <UserNav />

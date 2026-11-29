@@ -1,4 +1,19 @@
+"use client";
+
 import Form from "next/form";
+import type { FormEvent } from "react";
+
+/**
+ * Picking one of the browser's autocomplete suggestions fires an `input` event that
+ * isn't a typing InputEvent (Firefox) or is an "insertReplacementText" one (Chrome).
+ * Searching right away saves a second tap. requestSubmit() still runs validation,
+ * so clearing the field this way doesn't submit an empty search.
+ */
+function submitOnSuggestion(event: FormEvent<HTMLInputElement>) {
+  const native = event.nativeEvent;
+  const fromSuggestion = !(native instanceof InputEvent) || native.inputType === "insertReplacementText";
+  if (fromSuggestion) event.currentTarget.form?.requestSubmit();
+}
 
 export function SearchForm({
   defaultValue = "",
@@ -22,6 +37,7 @@ export function SearchForm({
         defaultValue={defaultValue}
         placeholder="Search artists or albums…"
         autoFocus={autoFocus}
+        onInput={submitOnSuggestion}
         required
         minLength={2}
         maxLength={100}

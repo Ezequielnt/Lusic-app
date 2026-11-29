@@ -6,6 +6,8 @@ import { getSession } from "@/lib/session";
 import { ArtistAvatar } from "@/components/music/artist-avatar";
 import { FollowButton } from "@/components/social/follow-button";
 import { ProfileTabs } from "@/components/social/profile-tabs";
+import { Big3Shelf } from "@/components/big3/big3-shelf";
+import { getBig3 } from "@/lib/social/favorites";
 
 const joinedFormat = new Intl.DateTimeFormat("en", { month: "long", year: "numeric" });
 
@@ -30,7 +32,10 @@ async function ProfileHeader({ username }: { username: string }) {
   const session = await getSession();
   const viewerId = session?.user.id;
   const isSelf = viewerId === profile.id;
-  const followsThem = viewerId && !isSelf ? await isFollowing(viewerId, profile.id) : false;
+  const [followsThem, big3] = await Promise.all([
+    viewerId && !isSelf ? isFollowing(viewerId, profile.id) : false,
+    getBig3(profile.id),
+  ]);
 
   const stats = [
     { label: "Ratings", value: profile.counts.ratings },
@@ -93,6 +98,8 @@ async function ProfileHeader({ username }: { username: string }) {
           );
         })}
       </dl>
+
+      <Big3Shelf albums={big3} isSelf={isSelf} name={profile.name} />
 
       <ProfileTabs username={profile.username} />
     </header>

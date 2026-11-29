@@ -34,7 +34,7 @@ export function ActivityList({
                   <UserLink user={item.user} className="font-medium text-foreground" />{" "}
                 </>
               )}
-              {item.kind === "review" ? (showUser ? "reviewed" : "Reviewed") : showUser ? "rated" : "Rated"}
+              {item.kind === "review" && item.body ? (showUser ? "reviewed" : "Reviewed") : showUser ? "rated" : "Rated"}
             </p>
             <div className="min-w-0">
               <Link
@@ -50,7 +50,7 @@ export function ActivityList({
               {item.score !== null && <Stars score={item.score} className="size-3.5" />}
               <RelativeTime date={item.at} />
             </div>
-            {item.kind === "review" && (
+            {item.kind === "review" && item.body && (
               <p className="mt-1 line-clamp-6 whitespace-pre-line break-words text-sm leading-relaxed text-foreground">
                 {item.body}
               </p>

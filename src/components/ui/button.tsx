@@ -1,6 +1,6 @@
 import type { ButtonHTMLAttributes } from "react";
 
-type Variant = "primary" | "secondary" | "ghost";
+type Variant = "primary" | "secondary" | "ghost" | "danger";
 
 const variants: Record<Variant, string> = {
   primary:
@@ -8,6 +8,7 @@ const variants: Record<Variant, string> = {
   secondary:
     "border border-line-strong bg-transparent hover:bg-surface disabled:opacity-50  ",
   ghost: "bg-transparent hover:bg-surface disabled:opacity-50 ",
+  danger: "bg-red-700 text-white hover:bg-red-800 disabled:opacity-50",
 };
 
 export function Button({

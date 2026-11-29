@@ -52,3 +52,34 @@ export type MbReleaseGroupBrowse = {
   "release-group-offset": number;
   "release-groups": MbReleaseGroup[];
 };
+
+export type MbMedium = {
+  position: number;
+  format?: string | null;
+  "track-count": number;
+  tracks?: MbTrack[];
+};
+
+export type MbTrack = {
+  id: string;
+  number: string;
+  position: number;
+  title: string;
+  length?: number | null;
+  recording: { id: string; title: string; length?: number | null };
+};
+
+export type MbRelease = {
+  id: string;
+  title: string;
+  status?: string | null;
+  date?: string;
+  country?: string | null;
+  media: MbMedium[];
+};
+
+export type MbReleaseBrowse = {
+  "release-count": number;
+  "release-offset": number;
+  releases: MbRelease[];
+};

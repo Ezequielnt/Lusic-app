@@ -23,7 +23,7 @@ export type ActivityAlbum = {
 
 export type Activity =
   | { kind: "rating"; at: Date; user: PublicUser; album: ActivityAlbum; score: number }
-  | { kind: "review"; at: Date; user: PublicUser; album: ActivityAlbum; score: number | null; body: string; reviewId: string };
+  | { kind: "review"; at: Date; user: PublicUser; album: ActivityAlbum; score: number | null; body: string | null; reviewId: string };
 
 const publicUserColumns = { id: user.id, name: user.name, username: user.username };
 

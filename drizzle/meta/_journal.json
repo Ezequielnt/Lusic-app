@@ -22,6 +22,20 @@
       "when": 1795893424420,
       "tag": "0002_artist_synced_at_nullable",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795993583680,
+      "tag": "0003_tracks",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795993998568,
+      "tag": "0004_big3_and_rating_only_reviews",
+      "breakpoints": true
     }
   ]
 }

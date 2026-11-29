@@ -1,7 +1,7 @@
 import { relations } from "drizzle-orm";
 import { user } from "./auth";
-import { album, albumArtist, artist } from "./music";
-import { albumRating, artistRating, follow, review } from "./social";
+import { album, albumArtist, artist, track } from "./music";
+import { albumRating, artistRating, favoriteAlbum, follow, review, trackRating } from "./social";
 
 export const artistRelations = relations(artist, ({ many }) => ({
   albums: many(albumArtist),
@@ -12,6 +12,17 @@ export const albumRelations = relations(album, ({ many }) => ({
   artists: many(albumArtist),
   ratings: many(albumRating),
   reviews: many(review),
+  tracks: many(track),
+}));
+
+export const trackRelations = relations(track, ({ one, many }) => ({
+  album: one(album, { fields: [track.albumId], references: [album.id] }),
+  ratings: many(trackRating),
+}));
+
+export const trackRatingRelations = relations(trackRating, ({ one }) => ({
+  user: one(user, { fields: [trackRating.userId], references: [user.id] }),
+  track: one(track, { fields: [trackRating.trackId], references: [track.id] }),
 }));
 
 export const albumArtistRelations = relations(albumArtist, ({ one }) => ({
@@ -23,6 +34,8 @@ export const userRelations = relations(user, ({ many }) => ({
   albumRatings: many(albumRating),
   artistRatings: many(artistRating),
   reviews: many(review),
+  trackRatings: many(trackRating),
+  favoriteAlbums: many(favoriteAlbum),
   following: many(follow, { relationName: "follower" }),
   followers: many(follow, { relationName: "following" }),
 }));
@@ -53,4 +66,9 @@ export const followRelations = relations(follow, ({ one }) => ({
     references: [user.id],
     relationName: "following",
   }),
+}));
+
+export const favoriteAlbumRelations = relations(favoriteAlbum, ({ one }) => ({
+  user: one(user, { fields: [favoriteAlbum.userId], references: [user.id] }),
+  album: one(album, { fields: [favoriteAlbum.albumId], references: [album.id] }),
 }));

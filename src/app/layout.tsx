@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter, Space_Grotesk } from "next/font/google";
 import { Suspense } from "react";
 import { BottomNavPlaceholder, BottomNavWithSession } from "@/components/bottom-nav-session";
+import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import "./globals.css";
 
@@ -45,6 +46,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-full flex-col pb-[calc(4rem+env(safe-area-inset-bottom))] sm:pb-0">
         <SiteHeader />
         {children}
+        <SiteFooter />
         <Suspense fallback={<BottomNavPlaceholder />}>
           <BottomNavWithSession />
         </Suspense>

@@ -5,6 +5,10 @@ import { coverArtUrl, getAlbum, isMbid } from "@/lib/music/catalog";
 import { ArtistCredit } from "@/components/music/artist-credit";
 import { Cover } from "@/components/music/cover";
 import { albumTypeLabel } from "@/components/music/labels";
+import { Tracklist } from "@/components/music/tracklist";
+import { Big3Button } from "@/components/big3/big3-button";
+import { StarIcon } from "@/components/ratings/star-icon";
+import { YourTrackAverage } from "@/components/ratings/track-average";
 import { RateControl } from "@/components/ratings/rate-control";
 import { RatingStatsView } from "@/components/ratings/rating-stats";
 import { ReviewEditor } from "@/components/ratings/review-editor";
@@ -16,7 +20,14 @@ import {
   getUserAlbumRating,
   getUserReview,
 } from "@/lib/music/ratings";
+import {
+  countAlbumTracks,
+  getAlbumTrackRatings,
+  getAlbumTracks,
+  getUserTrackRatings,
+} from "@/lib/music/tracks";
 import { getSession } from "@/lib/session";
+import { BIG3_SIZE, getBig3 } from "@/lib/social/favorites";
 
 export async function generateMetadata({ params }: PageProps<"/album/[mbid]">): Promise<Metadata> {
   const { mbid } = await params;
@@ -87,12 +98,19 @@ async function AlbumCommunity({ albumId, mbid }: { albumId: string; mbid: string
   const session = await getSession();
   const userId = session?.user.id;
 
-  const [stats, reviews, myScore, myReview] = await Promise.all([
+  const [stats, reviews, myScore, myReview, trackRatings, myTrackScores, trackCount, myBig3] = await Promise.all([
     getAlbumRatingStats(albumId),
     getAlbumReviews(albumId),
     userId ? getUserAlbumRating(userId, albumId) : null,
     userId ? getUserReview(userId, albumId) : null,
+    getAlbumTrackRatings(albumId),
+    userId ? getUserTrackRatings(userId, albumId) : null,
+    countAlbumTracks(albumId),
+    userId ? getBig3(userId) : [],
   ]);
+
+  const myScores = myTrackScores ? [...myTrackScores.values()] : [];
+  const myTrackAverage = myScores.length > 0 ? myScores.reduce((a, b) => a + b, 0) / myScores.length : null;
 
   return (
     <div className="grid gap-10 md:grid-cols-[1fr_18rem]">
@@ -102,7 +120,26 @@ async function AlbumCommunity({ albumId, mbid }: { albumId: string; mbid: string
           {userId ? (
             <>
               <RateControl target="album" targetId={albumId} initialScore={myScore} />
-              <ReviewEditor key={myReview ?? ""} albumId={albumId} initialBody={myReview} />
+              {myTrackAverage !== null && (
+                <YourTrackAverage
+                  albumId={albumId}
+                  average={myTrackAverage}
+                  rated={myScores.length}
+                  total={trackCount}
+                  albumScore={myScore}
+                />
+              )}
+              <ReviewEditor
+                key={myReview ? (myReview.body ?? "") : "none"}
+                albumId={albumId}
+                review={myReview}
+                hasRating={myScore !== null}
+              />
+              <Big3Button
+                albumId={albumId}
+                inBig3={myBig3.some((favorite) => favorite.albumId === albumId)}
+                full={myBig3.length >= BIG3_SIZE}
+              />
             </>
           ) : (
             <SignInPrompt action="rate and review this album" returnTo={`/album/${mbid}`} />
@@ -111,15 +148,65 @@ async function AlbumCommunity({ albumId, mbid }: { albumId: string; mbid: string
         <section className="flex flex-col gap-3">
           <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">Ratings</h2>
           <RatingStatsView stats={stats} />
+          {trackRatings.trackAverage !== null && (
+            <p className="flex items-center justify-between gap-2 border-t border-line pt-3 text-sm">
+              <span className="text-muted">Track average</span>
+              <span className="flex items-center gap-1 font-semibold tabular-nums">
+                <StarIcon fill={1} className="size-4" />
+                {trackRatings.trackAverage.toFixed(1)}
+                <span className="font-normal text-muted">
+                  · {trackRatings.ratedTracks}/{trackCount} tracks
+                </span>
+              </span>
+            </p>
+          )}
         </section>
       </aside>
 
-      <section className="flex flex-col gap-4 md:order-1">
-        <h2 className="text-lg font-semibold">
-          Reviews {reviews.length > 0 && <span className="font-normal text-muted">({reviews.length})</span>}
-        </h2>
-        <ReviewList reviews={reviews} />
-      </section>
+      <div className="flex flex-col gap-10 md:order-1">
+        <section className="flex flex-col gap-2">
+          <h2 className="text-lg font-semibold">Tracks</h2>
+          <Suspense fallback={<TracklistSkeleton />}>
+            <AlbumTracks albumId={albumId} mbid={mbid} userId={userId ?? null} />
+          </Suspense>
+        </section>
+
+        <section className="flex flex-col gap-4">
+          <h2 className="text-lg font-semibold">
+            Reviews {reviews.length > 0 && <span className="font-normal text-muted">({reviews.length})</span>}
+          </h2>
+          <ReviewList reviews={reviews} />
+        </section>
+      </div>
+    </div>
+  );
+}
+
+/** Tracklist. The first visit fetches it from MusicBrainz, so it streams in on its own. */
+async function AlbumTracks({ albumId, mbid, userId }: { albumId: string; mbid: string; userId: string | null }) {
+  let tracks;
+  try {
+    tracks = await getAlbumTracks(albumId, mbid);
+  } catch {
+    return <p className="text-sm text-muted">Couldn&apos;t load the tracklist right now. Try again later.</p>;
+  }
+  if (tracks.length === 0) {
+    return <p className="text-sm text-muted">MusicBrainz doesn&apos;t have a tracklist for this album yet.</p>;
+  }
+
+  const [ratings, myScores] = await Promise.all([
+    getAlbumTrackRatings(albumId),
+    userId ? getUserTrackRatings(userId, albumId) : null,
+  ]);
+  return <Tracklist tracks={tracks} ratings={ratings} myScores={myScores} />;
+}
+
+function TracklistSkeleton() {
+  return (
+    <div className="flex flex-col gap-2" aria-busy="true" aria-label="Loading tracks">
+      {Array.from({ length: 8 }, (_, i) => (
+        <div key={i} className="h-12 animate-pulse rounded-lg bg-surface" />
+      ))}
     </div>
   );
 }

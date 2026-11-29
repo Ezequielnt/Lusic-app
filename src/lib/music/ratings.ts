@@ -59,17 +59,19 @@ export async function getUserArtistRating(userId: string, artistId: string) {
   return row?.score ?? null;
 }
 
+/** The user's review of an album, or null if they haven't posted one. `body` is null for a rating-only review. */
 export async function getUserReview(userId: string, albumId: string) {
   const row = await db.query.review.findFirst({
     where: and(eq(review.userId, userId), eq(review.albumId, albumId)),
     columns: { body: true },
   });
-  return row?.body ?? null;
+  return row ?? null;
 }
 
 export type ReviewWithAuthor = {
   id: string;
-  body: string;
+  /** null for a rating-only review. */
+  body: string | null;
   createdAt: Date;
   updatedAt: Date;
   score: number | null;

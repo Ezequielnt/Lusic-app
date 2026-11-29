@@ -6,6 +6,7 @@ import {
   primaryKey,
   text,
   timestamp,
+  unique,
   uuid,
 } from "drizzle-orm/pg-core";
 
@@ -63,6 +64,11 @@ export const album = pgTable(
     coverUrl: text("cover_url"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     syncedAt: timestamp("synced_at", { withTimezone: true }).notNull().defaultNow(),
+    // The edition (MusicBrainz release) whose tracklist is shown. Null until the
+    // tracks are fetched. Tracklists are fetched once and not refreshed, so track
+    // ratings never end up pointing at a different song.
+    releaseMbid: uuid("release_mbid"),
+    tracksSyncedAt: timestamp("tracks_synced_at", { withTimezone: true }),
   },
   (t) => [index("album_title_idx").on(t.title)],
 ).enableRLS();
@@ -85,4 +91,25 @@ export const albumArtist = pgTable(
     primaryKey({ columns: [t.albumId, t.artistId] }),
     index("album_artist_artist_id_idx").on(t.artistId),
   ],
+).enableRLS();
+
+// Songs on an album, from one representative edition (see album.releaseMbid).
+export const track = pgTable(
+  "track",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    albumId: uuid("album_id")
+      .notNull()
+      .references(() => album.id, { onDelete: "cascade" }),
+    // MusicBrainz recording: the same song on any edition shares it.
+    recordingMbid: uuid("recording_mbid").notNull(),
+    // Order across the whole album, starting at 1.
+    position: integer("position").notNull(),
+    disc: integer("disc").notNull().default(1),
+    // The number printed on the release ("1", "A1"…).
+    number: text("number").notNull(),
+    title: text("title").notNull(),
+    lengthMs: integer("length_ms"),
+  },
+  (t) => [unique("track_album_position_unique").on(t.albumId, t.position)],
 ).enableRLS();
