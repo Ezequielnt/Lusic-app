@@ -2,15 +2,25 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { getSession } from "@/lib/session";
 import { ArtistAvatar } from "@/components/music/artist-avatar";
+import { BackButton } from "@/components/back-button";
 
 export function SiteHeader() {
   return (
     <header className="sticky top-0 z-10 border-b border-line bg-background/80 backdrop-blur">
       <div className="mx-auto flex h-14 w-full max-w-5xl items-center justify-between px-4">
-        <Link href="/" className="font-display text-xl font-bold tracking-tight" aria-label="Lusic home">
-          Lusic<span className="text-accent">.</span>
-        </Link>
         <div className="flex items-center gap-1">
+          {/* Reads the URL, so it renders behind its own boundary. */}
+          <Suspense fallback={null}>
+            <BackButton />
+          </Suspense>
+          <Link href="/" className="font-display text-xl font-bold tracking-tight" aria-label="Lusic home">
+            Lusic<span className="text-accent">.</span>
+          </Link>
+        </div>
+        <div className="flex items-center gap-1">
+          <Link href="/boxes" className="hidden rounded-lg px-3 py-2 text-sm hover:bg-surface sm:block">
+            Boxes
+          </Link>
           {/* The session is read per request, so it streams in behind this boundary. */}
           <Suspense fallback={<div className="h-9 w-28" />}>
             <UserNav />

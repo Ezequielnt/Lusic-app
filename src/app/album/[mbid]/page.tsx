@@ -6,7 +6,12 @@ import { ArtistCredit } from "@/components/music/artist-credit";
 import { Cover } from "@/components/music/cover";
 import { albumTypeLabel } from "@/components/music/labels";
 import { Tracklist } from "@/components/music/tracklist";
+import { AlbumDescription } from "@/components/music/album-description";
+import { getAlbumDescription } from "@/lib/music/description";
 import { Big3Button } from "@/components/big3/big3-button";
+import { AddToBox } from "@/components/boxes/add-to-box";
+import { BoxCard } from "@/components/boxes/box-card";
+import { getBoxChoices, getBoxesWithAlbum } from "@/lib/social/boxes";
 import { StarIcon } from "@/components/ratings/star-icon";
 import { YourTrackAverage } from "@/components/ratings/track-average";
 import { RateControl } from "@/components/ratings/rate-control";
@@ -72,7 +77,10 @@ async function AlbumView({ mbid }: { mbid: string }) {
           <h1 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{album.title}</h1>
           <ArtistCredit artists={album.artists} className="text-lg text-foreground" />
           {meta && <p className="text-sm text-muted">{meta}</p>}
-          <p className="mt-4 text-xs text-muted">
+          <Suspense fallback={<DescriptionSkeleton />}>
+            <AlbumAbout albumId={album.id} mbid={album.mbid} />
+          </Suspense>
+          <p className="mt-2 text-xs text-muted">
             Data from{" "}
             <a
               href={`https://musicbrainz.org/release-group/${album.mbid}`}
@@ -98,7 +106,7 @@ async function AlbumCommunity({ albumId, mbid }: { albumId: string; mbid: string
   const session = await getSession();
   const userId = session?.user.id;
 
-  const [stats, reviews, myScore, myReview, trackRatings, myTrackScores, trackCount, myBig3] = await Promise.all([
+  const [stats, reviews, myScore, myReview, trackRatings, myTrackScores, trackCount, myBig3, boxChoices, boxes] = await Promise.all([
     getAlbumRatingStats(albumId),
     getAlbumReviews(albumId),
     userId ? getUserAlbumRating(userId, albumId) : null,
@@ -107,6 +115,8 @@ async function AlbumCommunity({ albumId, mbid }: { albumId: string; mbid: string
     userId ? getUserTrackRatings(userId, albumId) : null,
     countAlbumTracks(albumId),
     userId ? getBig3(userId) : [],
+    userId ? getBoxChoices(userId, albumId) : [],
+    getBoxesWithAlbum(albumId),
   ]);
 
   const myScores = myTrackScores ? [...myTrackScores.values()] : [];
@@ -140,6 +150,7 @@ async function AlbumCommunity({ albumId, mbid }: { albumId: string; mbid: string
                 inBig3={myBig3.some((favorite) => favorite.albumId === albumId)}
                 full={myBig3.length >= BIG3_SIZE}
               />
+              <AddToBox albumMbid={mbid} choices={boxChoices} />
             </>
           ) : (
             <SignInPrompt action="rate and review this album" returnTo={`/album/${mbid}`} />
@@ -177,6 +188,19 @@ async function AlbumCommunity({ albumId, mbid }: { albumId: string; mbid: string
           </h2>
           <ReviewList reviews={reviews} />
         </section>
+
+        {boxes.length > 0 && (
+          <section className="flex flex-col gap-4">
+            <h2 className="text-lg font-semibold">In boxes</h2>
+            <ul className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3">
+              {boxes.map((box) => (
+                <li key={box.id}>
+                  <BoxCard box={box} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
       </div>
     </div>
   );
@@ -207,6 +231,27 @@ function TracklistSkeleton() {
       {Array.from({ length: 8 }, (_, i) => (
         <div key={i} className="h-12 animate-pulse rounded-lg bg-surface" />
       ))}
+    </div>
+  );
+}
+
+/** Wikipedia summary. The first visit looks it up, so it streams in on its own. */
+async function AlbumAbout({ albumId, mbid }: { albumId: string; mbid: string }) {
+  const description = await getAlbumDescription(albumId, mbid);
+  if (!description) return null;
+  return (
+    <div className="mt-3 text-left">
+      <AlbumDescription description={description} />
+    </div>
+  );
+}
+
+function DescriptionSkeleton() {
+  return (
+    <div className="mt-3 flex flex-col gap-2" aria-hidden="true">
+      <div className="h-3.5 w-full animate-pulse rounded bg-surface" />
+      <div className="h-3.5 w-11/12 animate-pulse rounded bg-surface" />
+      <div className="h-3.5 w-2/3 animate-pulse rounded bg-surface" />
     </div>
   );
 }

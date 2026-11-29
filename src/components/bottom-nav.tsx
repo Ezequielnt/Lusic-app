@@ -29,6 +29,12 @@ const icons = {
       <path d="m20 20-4.2-4.2" />
     </svg>
   ),
+  boxes: (
+    <svg {...iconProps}>
+      <path d="M3.5 9h17v10a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1V9Z" />
+      <path d="M6 9V5.5M10 9V4.5M14 9V5M18 9V6M9.5 13.5h5" />
+    </svg>
+  ),
   feed: (
     <svg {...iconProps}>
       <rect x="4" y="4" width="16" height="16" rx="3" />
@@ -54,6 +60,12 @@ export function BottomNav({ signedIn, username }: { signedIn: boolean; username:
   const items: Item[] = [
     { href: "/", label: "Home", icon: icons.home, active: (p) => p === "/" },
     { href: "/search", label: "Search", icon: icons.search, active: (p) => p.startsWith("/search") },
+    {
+      href: "/boxes",
+      label: "Boxes",
+      icon: icons.boxes,
+      active: (p) => p.startsWith("/boxes") || p.startsWith("/box/"),
+    },
     { href: "/feed", label: "Feed", icon: icons.feed, active: (p) => p.startsWith("/feed") },
     {
       href: profileHref,
@@ -71,7 +83,7 @@ export function BottomNav({ signedIn, username }: { signedIn: boolean; username:
       aria-label="Main"
       className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur sm:hidden"
     >
-      <ul className="mx-auto grid h-16 max-w-md grid-cols-4">
+      <ul className="mx-auto grid h-16 max-w-md grid-cols-5">
         {items.map((item) => {
           const active = item.active(pathname);
           return (

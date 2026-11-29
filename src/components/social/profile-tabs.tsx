@@ -10,6 +10,7 @@ export function ProfileTabs({ username }: { username: string }) {
     <Tabs
       tabs={[
         { href: base, label: "Activity", active: pathname === base },
+        { href: `${base}/boxes`, label: "Boxes", active: pathname === `${base}/boxes` },
         { href: `${base}/followers`, label: "Followers", active: pathname === `${base}/followers` },
         { href: `${base}/following`, label: "Following", active: pathname === `${base}/following` },
       ]}

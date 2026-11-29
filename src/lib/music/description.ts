@@ -1,0 +1,85 @@
+import "server-only";
+import { eq } from "drizzle-orm";
+import { db } from "@/db";
+import { album } from "@/db/schema";
+import * as mb from "@/lib/musicbrainz/client";
+
+// Descriptions come from the English Wikipedia summary of the album, found through
+// the Wikidata link that MusicBrainz keeps (the same thing musicbrainz.org shows).
+// Wikipedia text is CC BY-SA 4.0: the UI credits it and links to the article.
+
+const STALE_AFTER_MS = 30 * 24 * 60 * 60 * 1000;
+const TIMEOUT_MS = 8000;
+const USER_AGENT =
+  process.env.MUSICBRAINZ_USER_AGENT || "Lusic/0.1 ( https://github.com/Ezequielnt/Lusic-app )";
+
+export type AlbumDescription = { text: string; url: string };
+
+async function getJson<T>(url: string): Promise<T | null> {
+  const response = await fetch(url, {
+    headers: { "User-Agent": USER_AGENT, Accept: "application/json" },
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(`Request failed: ${response.status} ${new URL(url).hostname}`);
+  return (await response.json()) as T;
+}
+
+/** English Wikipedia article title for a release group, via its Wikidata or Wikipedia link. */
+async function findWikipediaTitle(mbid: string): Promise<string | null> {
+  const relations = await mb.getReleaseGroupUrls(mbid);
+
+  const wikipedia = relations.find(
+    (rel) => rel.type === "wikipedia" && rel.url.resource.startsWith("https://en.wikipedia.org/wiki/"),
+  );
+  if (wikipedia) return decodeURIComponent(wikipedia.url.resource.split("/wiki/")[1]);
+
+  const wikidata = relations.find((rel) => rel.type === "wikidata");
+  const qid = wikidata?.url.resource.match(/Q\d+$/)?.[0];
+  if (!qid) return null;
+
+  const data = await getJson<{ entities?: Record<string, { sitelinks?: { enwiki?: { title: string } } }> }>(
+    `https://www.wikidata.org/w/api.php?action=wbgetentities&ids=${qid}&props=sitelinks&sitefilter=enwiki&format=json`,
+  );
+  return data?.entities?.[qid]?.sitelinks?.enwiki?.title ?? null;
+}
+
+async function fetchDescription(mbid: string): Promise<AlbumDescription | null> {
+  const title = await findWikipediaTitle(mbid);
+  if (!title) return null;
+
+  const summary = await getJson<{ type: string; extract?: string; content_urls?: { desktop: { page: string } } }>(
+    `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title.replaceAll(" ", "_"))}`,
+  );
+  if (!summary || summary.type !== "standard" || !summary.extract?.trim()) return null;
+  return {
+    text: summary.extract.trim(),
+    url: summary.content_urls?.desktop.page ?? `https://en.wikipedia.org/wiki/${encodeURIComponent(title)}`,
+  };
+}
+
+/**
+ * The album's Wikipedia summary, fetched the first time and refreshed monthly.
+ * Returns null when there is none. On network errors it keeps the stored copy.
+ */
+export async function getAlbumDescription(albumId: string, mbid: string): Promise<AlbumDescription | null> {
+  const row = await db.query.album.findFirst({
+    where: eq(album.id, albumId),
+    columns: { description: true, descriptionUrl: true, descriptionSyncedAt: true },
+  });
+  const stored = row?.description && row.descriptionUrl ? { text: row.description, url: row.descriptionUrl } : null;
+  if (row?.descriptionSyncedAt && Date.now() - row.descriptionSyncedAt.getTime() < STALE_AFTER_MS) return stored;
+
+  let fresh: AlbumDescription | null;
+  try {
+    fresh = await fetchDescription(mbid);
+  } catch {
+    return stored; // try again on a later visit
+  }
+
+  await db
+    .update(album)
+    .set({ description: fresh?.text ?? null, descriptionUrl: fresh?.url ?? null, descriptionSyncedAt: new Date() })
+    .where(eq(album.id, albumId));
+  return fresh;
+}

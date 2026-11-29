@@ -8,6 +8,8 @@ import { AlbumRow } from "@/components/music/album-row";
 import { ActivityList } from "@/components/social/activity-list";
 import { ListSkeleton } from "@/components/social/list-skeleton";
 import { SearchForm } from "@/components/search-form";
+import { BoxGrid } from "@/components/boxes/box-card";
+import { getRecentBoxes } from "@/lib/social/boxes";
 
 export default function Home() {
   return (
@@ -30,6 +32,10 @@ export default function Home() {
 
       <Suspense fallback={<RowSkeleton title="Top rated this week" />}>
         <TopRatedThisWeek />
+      </Suspense>
+
+      <Suspense fallback={null}>
+        <RecentBoxes />
       </Suspense>
 
       <Suspense fallback={null}>
@@ -95,9 +101,21 @@ async function TopRatedThisWeek() {
   );
 }
 
+async function RecentBoxes() {
+  await connection();
+  const boxes = await getRecentBoxes(3);
+  if (boxes.length === 0) return null;
+
+  return (
+    <ListSection title="New boxes" href="/boxes" linkLabel="See all boxes">
+      <BoxGrid boxes={boxes} />
+    </ListSection>
+  );
+}
+
 async function RecentReviews() {
   await connection();
-  const reviews = (await getGlobalActivity(40)).filter((item) => item.kind === "review").slice(0, 6);
+  const reviews = (await getGlobalActivity(40)).filter((item) => item.kind === "review" && item.body).slice(0, 6);
   if (reviews.length === 0) return null;
 
   return (

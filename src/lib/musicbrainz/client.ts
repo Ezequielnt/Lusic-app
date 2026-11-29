@@ -3,6 +3,7 @@ import type {
   MbArtist,
   MbArtistSearch,
   MbRelease,
+  MbUrlRelation,
   MbReleaseBrowse,
   MbReleaseGroup,
   MbReleaseGroupBrowse,
@@ -147,4 +148,10 @@ export async function getReleaseGroupReleases(releaseGroupMbid: string) {
 /** One edition with its full tracklist. */
 export function getReleaseWithTracks(releaseMbid: string) {
   return mbFetch<MbRelease>(`release/${releaseMbid}`, { inc: "recordings" });
+}
+
+/** Links attached to a release group (Wikidata, Wikipedia, reviews…). */
+export async function getReleaseGroupUrls(mbid: string) {
+  const data = await mbFetch<{ relations?: MbUrlRelation[] }>(`release-group/${mbid}`, { inc: "url-rels" });
+  return data?.relations ?? [];
 }

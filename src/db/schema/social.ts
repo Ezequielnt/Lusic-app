@@ -1,6 +1,8 @@
 import { sql } from "drizzle-orm";
 import {
+  boolean,
   check,
+  integer,
   index,
   pgTable,
   primaryKey,
@@ -148,4 +150,45 @@ export const favoriteAlbum = pgTable(
     unique("favorite_album_user_album_unique").on(t.userId, t.albumId),
     check("favorite_album_position_range", sql`${t.position} between 1 and 3`),
   ],
+).enableRLS();
+
+// "Boxes": public lists of albums made by users, like Letterboxd lists.
+export const box = pgTable(
+  "box",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    description: text("description"),
+    // Ranked boxes show their albums numbered.
+    ranked: boolean("ranked").notNull().default(false),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
+  },
+  (t) => [
+    index("box_user_id_idx").on(t.userId),
+    index("box_updated_at_idx").on(t.updatedAt),
+    check("box_title_not_empty", sql`length(trim(${t.title})) > 0`),
+  ],
+).enableRLS();
+
+export const boxAlbum = pgTable(
+  "box_album",
+  {
+    boxId: uuid("box_id")
+      .notNull()
+      .references(() => box.id, { onDelete: "cascade" }),
+    albumId: uuid("album_id")
+      .notNull()
+      .references(() => album.id, { onDelete: "cascade" }),
+    // Order inside the box, starting at 1.
+    position: integer("position").notNull(),
+    addedAt: timestamp("added_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.boxId, t.albumId] }), index("box_album_album_id_idx").on(t.albumId)],
 ).enableRLS();

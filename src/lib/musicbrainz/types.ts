@@ -83,3 +83,5 @@ export type MbReleaseBrowse = {
   "release-offset": number;
   releases: MbRelease[];
 };
+
+export type MbUrlRelation = { type: string; url: { resource: string } };

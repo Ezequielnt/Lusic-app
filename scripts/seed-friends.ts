@@ -7,6 +7,7 @@
  *   npx tsx --env-file=.env scripts/seed-friends.ts --remove                 # delete them
  *   npx tsx --env-file=.env scripts/seed-friends.ts --tracks                 # add track ratings
  *   npx tsx --env-file=.env scripts/seed-friends.ts --big3                   # fill their Big 3s
+ *   npx tsx --env-file=.env scripts/seed-friends.ts --boxes                  # give them a few boxes
  *
  * --tracks makes the test accounts rate the songs of albums they rated, close to their
  * album score. Only albums whose tracklist is already stored count (open them once).
@@ -73,17 +74,62 @@ const shuffle = <T,>(items: T[]) => [...items].sort(() => Math.random() - 0.5);
 const clamp = (n: number) => Math.max(1, Math.min(10, Math.round(n)));
 const daysAgo = (max: number) => new Date(Date.now() - rand(0, max) * 86_400_000);
 
+const BOX_IDEAS = [
+  { title: "Perfect albums, no skips", description: "Front to back. Don't touch shuffle.", ranked: true },
+  { title: "Rainy Sunday listening", description: "Headphones, tea, window.", ranked: false },
+  { title: "Albums that changed my taste", description: null, ranked: true },
+  { title: "For the late-night drive", description: "Highway, 2 AM, volume up.", ranked: false },
+  { title: "Underrated gems", description: "These deserve way more love.", ranked: false },
+  { title: "My all-time top 10", description: null, ranked: true },
+];
+
+/** Gives each test account one or two boxes made from albums it rated (best first). */
+async function seedBoxes(client: pg.Client) {
+  const users = await client.query<{ id: string }>(`select id from "user" where email like $1`, [`%@${TEST_DOMAIN}`]);
+  let created = 0;
+  for (const { id } of users.rows) {
+    const rated = (
+      await client.query<{ album_id: string }>(
+        `select album_id from album_rating where user_id = $1 order by score desc, random()`,
+        [id],
+      )
+    ).rows.map((row) => row.album_id);
+    if (rated.length < 4) continue;
+
+    for (const idea of shuffle(BOX_IDEAS).slice(0, randInt(1, 2))) {
+      const albums = idea.ranked ? rated.slice(0, Math.min(10, rated.length)) : shuffle(rated).slice(0, randInt(4, 9));
+      const at = daysAgo(10);
+      const { rows } = await client.query<{ id: string }>(
+        `insert into box (user_id, title, description, ranked, created_at, updated_at)
+         values ($1, $2, $3, $4, $5, $5) returning id`,
+        [id, idea.title, idea.description, idea.ranked, at],
+      );
+      for (const [i, albumId] of albums.entries()) {
+        await client.query(`insert into box_album (box_id, album_id, position, added_at) values ($1, $2, $3, $4)`, [
+          rows[0].id,
+          albumId,
+          i + 1,
+          at,
+        ]);
+      }
+      created++;
+    }
+  }
+  console.log(`Created ${created} boxes.`);
+}
+
 async function main() {
   const args = process.argv.slice(2);
   const remove = args.includes("--remove");
   const reset = args.includes("--reset");
   const tracks = args.includes("--tracks");
   const big3 = args.includes("--big3");
+  const boxes = args.includes("--boxes");
   const targetUsername = args.find((arg) => !arg.startsWith("--"));
 
   if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is not set (run with --env-file=.env).");
   if (process.env.NODE_ENV === "production") throw new Error("Refusing to seed in production.");
-  if (!remove && !tracks && !big3 && !targetUsername) throw new Error("Usage: seed-friends.ts <your-username> [--reset] | --remove");
+  if (!remove && !tracks && !big3 && !boxes && !targetUsername) throw new Error("Usage: seed-friends.ts <your-username> [--reset] | --remove");
 
   const client = new pg.Client({ connectionString: process.env.DATABASE_URL });
   await client.connect();
@@ -94,6 +140,11 @@ async function main() {
       const { rowCount } = await client.query(`delete from "user" where email like $1`, [`%@${TEST_DOMAIN}`]);
       console.log(`Removed ${rowCount} test accounts.`);
       if (remove) return;
+    }
+
+    if (boxes) {
+      await seedBoxes(client);
+      return;
     }
 
     if (big3) {

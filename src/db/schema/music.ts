@@ -69,6 +69,11 @@ export const album = pgTable(
     // ratings never end up pointing at a different song.
     releaseMbid: uuid("release_mbid"),
     tracksSyncedAt: timestamp("tracks_synced_at", { withTimezone: true }),
+    // Short summary from Wikipedia (CC BY-SA), found through the album's Wikidata link
+    // on MusicBrainz. Null when there is none; descriptionSyncedAt says when we looked.
+    description: text("description"),
+    descriptionUrl: text("description_url"),
+    descriptionSyncedAt: timestamp("description_synced_at", { withTimezone: true }),
   },
   (t) => [index("album_title_idx").on(t.title)],
 ).enableRLS();
