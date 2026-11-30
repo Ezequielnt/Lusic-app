@@ -1,6 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <!-- Lusic: an "L" with the accent dot from the wordmark, on midnight blue -->
+  <!-- Lusic: the "l" as a tonearm resting on a record, on midnight blue -->
   <rect width="64" height="64" rx="14" fill="#0d1424"/>
-  <path d="M18 14h9v27h17v9H18z" fill="#e6ecf7"/>
-  <circle cx="47" cy="45.5" r="5.5" fill="#ff6f61"/>
+  <g transform="translate(9 8) scale(.72)">
+    <circle cx="40" cy="40" r="21" fill="#ff6f61"/>
+    <circle cx="40" cy="40" r="14.5" fill="none" stroke="#0d1424" stroke-opacity=".35" stroke-width="1.5"/>
+    <circle cx="40" cy="40" r="3" fill="#0d1424"/>
+    <path d="M17 7V37a11 11 0 0 0 11 11h6" fill="none" stroke="#0d1424" stroke-width="15" stroke-linecap="round"/>
+    <path d="M17 7V37a11 11 0 0 0 11 11h6" fill="none" stroke="#e6ecf7" stroke-width="8.5" stroke-linecap="round"/>
+  </g>
 </svg>

@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { getSession } from "@/lib/session";
 import { ArtistAvatar } from "@/components/music/artist-avatar";
 import { BackButton } from "@/components/back-button";
+import { LogoMark } from "@/components/logo";
 
 export function SiteHeader() {
   return (
@@ -13,8 +14,8 @@ export function SiteHeader() {
           <Suspense fallback={null}>
             <BackButton />
           </Suspense>
-          <Link href="/" className="font-display text-xl font-bold tracking-tight" aria-label="Lusic home">
-            Lusic<span className="text-accent">.</span>
+          <Link href="/" className="flex items-center rounded-lg p-1" aria-label="Lusic home">
+            <LogoMark className="size-8" />
           </Link>
         </div>
         <div className="flex items-center gap-1">
@@ -25,6 +26,17 @@ export function SiteHeader() {
           <Suspense fallback={<div className="h-9 w-28" />}>
             <UserNav />
           </Suspense>
+          <Link
+            href="/settings"
+            aria-label="Settings"
+            title="Settings"
+            className="flex size-9 items-center justify-center rounded-lg text-muted hover:bg-surface hover:text-foreground"
+          >
+            <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z" />
+            </svg>
+          </Link>
         </div>
       </div>
     </header>

@@ -8,6 +8,7 @@ import { AlbumRow } from "@/components/music/album-row";
 import { ActivityList } from "@/components/social/activity-list";
 import { ListSkeleton } from "@/components/social/list-skeleton";
 import { SearchForm } from "@/components/search-form";
+import { LogoMark } from "@/components/logo";
 import { BoxGrid } from "@/components/boxes/box-card";
 import { getRecentBoxes } from "@/lib/social/boxes";
 
@@ -16,8 +17,10 @@ export default function Home() {
     <main className="mx-auto flex w-full max-w-5xl flex-col gap-12 px-4 py-8 sm:py-12">
       <section className="flex flex-col items-center gap-5 text-center">
         <div className="flex flex-col gap-2">
-          <h1 className="text-5xl font-bold tracking-tight sm:text-6xl">
-            Lusic<span className="text-accent">.</span>
+          <h1 className="flex justify-center">
+            <LogoMark className="size-20 sm:size-24" />
+            {/* The logo has no letters, so the page title stays readable to screen readers and search. */}
+            <span className="sr-only">Lusic</span>
           </h1>
           <p className="max-w-md text-lg text-muted">Rate, review and discover albums and artists.</p>
         </div>

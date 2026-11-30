@@ -73,7 +73,7 @@ export function BottomNav({ signedIn, username }: { signedIn: boolean; username:
       icon: icons.profile,
       active: (p) =>
         signedIn
-          ? (username !== null && (p === `/u/${username}` || p.startsWith(`/u/${username}/`))) || p.startsWith("/settings")
+          ? (username !== null && (p === `/u/${username}` || p.startsWith(`/u/${username}/`))) || p.startsWith("/settings/profile")
           : p === "/sign-in" || p === "/sign-up",
     },
   ];

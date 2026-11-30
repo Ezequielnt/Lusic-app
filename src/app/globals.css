@@ -20,10 +20,15 @@
   --star: #d8890f;
   --star-off: #e2d6c4;
   --bar: #cbb796;
+  color-scheme: light;
 }
 
+/*
+ * Dark theme. The user can pick Light, Dark or System in settings: a choice sets
+ * data-theme on <html> (see ThemeScript); "System" sets nothing and follows the OS.
+ */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --background: #0d1424;
     --foreground: #e6ecf7;
     --muted: #8b98b3;
@@ -37,6 +42,34 @@
     --star-off: #26355a;
     --bar: #3c4f78;
     color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] {
+  --background: #0d1424;
+  --foreground: #e6ecf7;
+  --muted: #8b98b3;
+  --surface: #142039;
+  --surface-strong: #1a2846;
+  --line: #1c2740;
+  --line-strong: #2b3a5c;
+  --accent: #ff6f61;
+  --on-accent: #1a0806;
+  --star: #ff8a6b;
+  --star-off: #26355a;
+  --bar: #3c4f78;
+  color-scheme: dark;
+}
+
+/* Tailwind's dark: variant follows the same rule as the tokens above. */
+@custom-variant dark {
+  &:where([data-theme="dark"], [data-theme="dark"] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme="light"]), :root:not([data-theme="light"]) *) {
+      @slot;
+    }
   }
 }
 

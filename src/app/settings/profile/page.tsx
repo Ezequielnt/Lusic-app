@@ -4,8 +4,6 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { db } from "@/db";
 import { getSession } from "@/lib/session";
-import { DeleteAccountForm } from "@/components/auth/delete-account-form";
-import { SignOutButton } from "@/components/auth/sign-out-button";
 import { ProfileForm } from "@/components/social/profile-form";
 import { Big3Manager } from "@/components/big3/big3-manager";
 import { getBig3 } from "@/lib/social/favorites";
@@ -38,17 +36,14 @@ async function Settings() {
     <>
       <ProfileForm initial={{ name: profile.name, username: profile.username ?? "", bio: profile.bio ?? "" }} />
       <Big3Manager albums={big3} />
-      <div className="flex items-center justify-between border-t border-line pt-4 text-sm">
-        {profile.username ? (
-          <Link href={`/u/${profile.username}`} className="text-muted underline-offset-4 hover:underline">
-            View your profile
-          </Link>
-        ) : (
-          <span />
-        )}
-        <SignOutButton />
-      </div>
-      <DeleteAccountForm />
+      {profile.username && (
+        <Link
+          href={`/u/${profile.username}`}
+          className="border-t border-line pt-4 text-sm text-muted underline-offset-4 hover:underline"
+        >
+          View your profile
+        </Link>
+      )}
     </>
   );
 }

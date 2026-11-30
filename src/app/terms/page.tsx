@@ -56,7 +56,7 @@ export default function TermsPage() {
 
       <ProseSection title="Leaving">
         <p>
-          You can stop using Lusic and <Link href="/settings/profile">delete your account</Link> at any time. See the{" "}
+          You can stop using Lusic and <Link href="/settings">delete your account</Link> at any time. See the{" "}
           <Link href="/privacy">privacy policy</Link> for what that removes.
         </p>
       </ProseSection>

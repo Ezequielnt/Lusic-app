@@ -68,7 +68,7 @@ export default function PrivacyPage() {
 
       <ProseSection title="Deleting your account">
         <p>
-          You can delete your account at any time from <Link href="/settings/profile">your settings</Link>. This
+          You can delete your account at any time from <Link href="/settings">your settings</Link>. This
           permanently removes your account, ratings, reviews, follows and sessions straight away. It cannot be undone.
         </p>
       </ProseSection>

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LogoMark } from "@/components/logo";
 import { DONATE_URL, SOURCE_URL } from "@/lib/site";
 
 const linkClass = "hover:text-foreground underline-offset-4 hover:underline";
@@ -8,8 +9,9 @@ export function SiteFooter() {
     <footer className="mt-auto border-t border-line">
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-3 px-4 py-6 text-sm text-muted sm:flex-row sm:items-center sm:justify-between">
         <p>
-          <span className="font-display font-bold text-foreground">
-            Lusic<span className="text-accent">.</span>
+          <span className="inline-flex items-center gap-1.5 align-middle font-display font-bold text-foreground">
+            <LogoMark className="size-5" />
+            Lusic
           </span>{" "}
           Non-profit and open source. Music data from{" "}
           <a href="https://musicbrainz.org" className={linkClass}>

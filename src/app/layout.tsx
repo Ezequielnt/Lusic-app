@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { BottomNavPlaceholder, BottomNavWithSession } from "@/components/bottom-nav-session";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { ThemeScript } from "@/components/theme-script";
 import "./globals.css";
 
 const inter = Inter({
@@ -41,7 +42,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       className={`${inter.variable} ${spaceGrotesk.variable} h-full antialiased`}
+      // ThemeScript may set data-theme before React hydrates.
+      suppressHydrationWarning
     >
+      <head>
+        <ThemeScript />
+      </head>
       {/* On phones, leave room at the bottom for the fixed bottom nav. */}
       <body className="flex min-h-full flex-col pb-[calc(4rem+env(safe-area-inset-bottom))] sm:pb-0">
         <SiteHeader />
