@@ -33,6 +33,8 @@ import {
 } from "@/lib/music/tracks";
 import { getSession } from "@/lib/session";
 import { BIG3_SIZE, getBig3 } from "@/lib/social/favorites";
+import { getLikedTrackIds, isAlbumLiked } from "@/lib/social/likes";
+import { LikeButton } from "@/components/social/like-button";
 
 export async function generateMetadata({ params }: PageProps<"/album/[mbid]">): Promise<Metadata> {
   const { mbid } = await params;
@@ -106,9 +108,9 @@ async function AlbumCommunity({ albumId, mbid }: { albumId: string; mbid: string
   const session = await getSession();
   const userId = session?.user.id;
 
-  const [stats, reviews, myScore, myReview, trackRatings, myTrackScores, trackCount, myBig3, boxChoices, boxes] = await Promise.all([
+  const [stats, reviews, myScore, myReview, trackRatings, myTrackScores, trackCount, myBig3, boxChoices, boxes, likedAlbum] = await Promise.all([
     getAlbumRatingStats(albumId),
-    getAlbumReviews(albumId),
+    getAlbumReviews(albumId, userId ?? null),
     userId ? getUserAlbumRating(userId, albumId) : null,
     userId ? getUserReview(userId, albumId) : null,
     getAlbumTrackRatings(albumId),
@@ -117,6 +119,7 @@ async function AlbumCommunity({ albumId, mbid }: { albumId: string; mbid: string
     userId ? getBig3(userId) : [],
     userId ? getBoxChoices(userId, albumId) : [],
     getBoxesWithAlbum(albumId),
+    isAlbumLiked(albumId, userId ?? null),
   ]);
 
   const myScores = myTrackScores ? [...myTrackScores.values()] : [];
@@ -130,6 +133,12 @@ async function AlbumCommunity({ albumId, mbid }: { albumId: string; mbid: string
           {userId ? (
             <>
               <RateControl target="album" targetId={albumId} initialScore={myScore} />
+              <LikeButton
+                variant="block"
+                target="album"
+                id={albumId}
+                likes={{ liked: likedAlbum, canLike: true, signedIn: true }}
+              />
               {myTrackAverage !== null && (
                 <YourTrackAverage
                   albumId={albumId}
@@ -186,7 +195,7 @@ async function AlbumCommunity({ albumId, mbid }: { albumId: string; mbid: string
           <h2 className="text-lg font-semibold">
             Reviews {reviews.length > 0 && <span className="font-normal text-muted">({reviews.length})</span>}
           </h2>
-          <ReviewList reviews={reviews} />
+          <ReviewList reviews={reviews} signInHref={`/sign-in?next=/album/${mbid}`} />
         </section>
 
         {boxes.length > 0 && (
@@ -218,11 +227,20 @@ async function AlbumTracks({ albumId, mbid, userId }: { albumId: string; mbid: s
     return <p className="text-sm text-muted">MusicBrainz doesn&apos;t have a tracklist for this album yet.</p>;
   }
 
-  const [ratings, myScores] = await Promise.all([
+  const [ratings, myScores, likedIds] = await Promise.all([
     getAlbumTrackRatings(albumId),
     userId ? getUserTrackRatings(userId, albumId) : null,
+    getLikedTrackIds(albumId, userId),
   ]);
-  return <Tracklist tracks={tracks} ratings={ratings} myScores={myScores} />;
+  return (
+    <Tracklist
+      tracks={tracks}
+      ratings={ratings}
+      myScores={myScores}
+      likedIds={likedIds}
+      signInHref={userId ? undefined : `/sign-in?next=/album/${mbid}`}
+    />
+  );
 }
 
 function TracklistSkeleton() {

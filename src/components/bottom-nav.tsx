@@ -41,6 +41,13 @@ const icons = {
       <path d="M8 9h8M8 12.5h8M8 16h5" />
     </svg>
   ),
+  friends: (
+    <svg {...iconProps}>
+      <circle cx="9" cy="8.5" r="3" />
+      <path d="M3.5 19c.6-3 2.8-4.7 5.5-4.7s4.9 1.7 5.5 4.7" />
+      <path d="M15.5 5.8a3 3 0 0 1 0 5.4M17.5 14.6c1.6.6 2.7 2.1 3 4.4" />
+    </svg>
+  ),
   profile: (
     <svg {...iconProps}>
       <circle cx="12" cy="8.5" r="3.5" />
@@ -67,6 +74,9 @@ export function BottomNav({ signedIn, username }: { signedIn: boolean; username:
       active: (p) => p.startsWith("/boxes") || p.startsWith("/box/"),
     },
     { href: "/feed", label: "Feed", icon: icons.feed, active: (p) => p.startsWith("/feed") },
+    ...(signedIn
+      ? [{ href: "/friends", label: "Friends", icon: icons.friends, active: (p: string) => p.startsWith("/friends") }]
+      : []),
     {
       href: profileHref,
       label: signedIn ? "Profile" : "Sign in",
@@ -83,7 +93,7 @@ export function BottomNav({ signedIn, username }: { signedIn: boolean; username:
       aria-label="Main"
       className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur sm:hidden"
     >
-      <ul className="mx-auto grid h-16 max-w-md grid-cols-5">
+      <ul className={`mx-auto grid h-16 max-w-md ${items.length > 5 ? "grid-cols-6" : "grid-cols-5"}`}>
         {items.map((item) => {
           const active = item.active(pathname);
           return (

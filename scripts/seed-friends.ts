@@ -8,6 +8,7 @@
  *   npx tsx --env-file=.env scripts/seed-friends.ts --tracks                 # add track ratings
  *   npx tsx --env-file=.env scripts/seed-friends.ts --big3                   # fill their Big 3s
  *   npx tsx --env-file=.env scripts/seed-friends.ts --boxes                  # give them a few boxes
+ *   npx tsx --env-file=.env scripts/seed-friends.ts --likes                  # like reviews, albums and songs
  *
  * --tracks makes the test accounts rate the songs of albums they rated, close to their
  * album score. Only albums whose tracklist is already stored count (open them once).
@@ -125,11 +126,12 @@ async function main() {
   const tracks = args.includes("--tracks");
   const big3 = args.includes("--big3");
   const boxes = args.includes("--boxes");
+  const likes = args.includes("--likes");
   const targetUsername = args.find((arg) => !arg.startsWith("--"));
 
   if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is not set (run with --env-file=.env).");
   if (process.env.NODE_ENV === "production") throw new Error("Refusing to seed in production.");
-  if (!remove && !tracks && !big3 && !boxes && !targetUsername) throw new Error("Usage: seed-friends.ts <your-username> [--reset] | --remove");
+  if (!remove && !tracks && !big3 && !boxes && !likes && !targetUsername) throw new Error("Usage: seed-friends.ts <your-username> [--reset] | --remove");
 
   const client = new pg.Client({ connectionString: process.env.DATABASE_URL });
   await client.connect();
@@ -140,6 +142,38 @@ async function main() {
       const { rowCount } = await client.query(`delete from "user" where email like $1`, [`%@${TEST_DOMAIN}`]);
       console.log(`Removed ${rowCount} test accounts.`);
       if (remove) return;
+    }
+
+    if (likes) {
+      // Test accounts like written reviews by anyone else; longer reviews get a few more likes.
+      const { rowCount } = await client.query(
+        `insert into review_like (user_id, review_id, created_at)
+         select u.id, r.id, r.created_at + (random() * (now() - r.created_at))
+         from "user" u
+         join review r on r.user_id <> u.id and r.body is not null
+         where u.email like $1 and random() < 0.15 + least(length(r.body), 400) / 2000.0
+         on conflict do nothing`,
+        [`%@${TEST_DOMAIN}`],
+      );
+      // Albums they rated highly, mostly recently, and some of those albums' songs.
+      const albums = await client.query(
+        `insert into album_like (user_id, album_id, created_at)
+         select ar.user_id, ar.album_id, ar.updated_at
+         from album_rating ar join "user" u on u.id = ar.user_id and u.email like $1
+         where ar.score >= 8 and random() < 0.6
+         on conflict do nothing`,
+        [`%@${TEST_DOMAIN}`],
+      );
+      const tracks = await client.query(
+        `insert into track_like (user_id, track_id, created_at)
+         select tr.user_id, tr.track_id, tr.updated_at
+         from track_rating tr join "user" u on u.id = tr.user_id and u.email like $1
+         where tr.score >= 9 and random() < 0.5
+         on conflict do nothing`,
+        [`%@${TEST_DOMAIN}`],
+      );
+      console.log(`Added ${rowCount} review likes, ${albums.rowCount} album likes and ${tracks.rowCount} song likes.`);
+      return;
     }
 
     if (boxes) {

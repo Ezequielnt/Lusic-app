@@ -2,18 +2,26 @@ import type { Track, TrackRatingSummary } from "@/lib/music/tracks";
 import { formatLength } from "@/lib/music/tracks";
 import { RateControl } from "@/components/ratings/rate-control";
 import { StarIcon } from "@/components/ratings/star-icon";
+import { LikeButton } from "@/components/social/like-button";
 
 /** The album's songs, each with its community average and (when signed in) the user's stars. */
 export function Tracklist({
   tracks,
   ratings,
   myScores,
+  likedIds,
+  signInHref,
 }: {
   tracks: Track[];
   ratings: TrackRatingSummary;
   /** null when signed out. */
   myScores: Map<string, number> | null;
+  /** Ids of the songs the viewer likes. */
+  likedIds: Set<string>;
+  /** Set when signed out: the heart links here. */
+  signInHref?: string;
 }) {
+  const signedIn = myScores !== null;
   const multiDisc = tracks.some((t) => t.disc > 1);
 
   return (
@@ -51,6 +59,13 @@ export function Tracklist({
                   )}
                 </span>
               </div>
+              <LikeButton
+                target="track"
+                id={t.id}
+                label={t.title}
+                likes={{ liked: likedIds.has(t.id), canLike: signedIn, signedIn }}
+                signInHref={signInHref}
+              />
               {myScores && (
                 <RateControl
                   compact

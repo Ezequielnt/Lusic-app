@@ -1,7 +1,7 @@
 import "server-only";
-import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { album, box, boxAlbum, user } from "@/db/schema";
+import { album, box, boxAlbum, follow, user } from "@/db/schema";
 import { coverArtUrl } from "@/lib/music/catalog";
 import { getAlbumCredits, type ActivityAlbum, type PublicUser } from "./profiles";
 
@@ -10,6 +10,7 @@ export type BoxSummary = {
   title: string;
   description: string | null;
   ranked: boolean;
+  createdAt: Date;
   updatedAt: Date;
   author: PublicUser;
   albumCount: number;
@@ -19,7 +20,7 @@ export type BoxSummary = {
 
 export type BoxAlbum = ActivityAlbum & { albumId: string; position: number };
 
-export type BoxDetail = Omit<BoxSummary, "covers"> & { createdAt: Date; albums: BoxAlbum[] };
+export type BoxDetail = Omit<BoxSummary, "covers"> & { albums: BoxAlbum[] };
 
 const COVERS_PER_CARD = 4;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -33,6 +34,7 @@ type BoxRow = {
   title: string;
   description: string | null;
   ranked: boolean;
+  createdAt: Date;
   updatedAt: Date;
   authorId: string;
   authorName: string;
@@ -45,6 +47,7 @@ const boxColumns = {
   title: box.title,
   description: box.description,
   ranked: box.ranked,
+  createdAt: box.createdAt,
   updatedAt: box.updatedAt,
   authorId: user.id,
   authorName: user.name,
@@ -82,6 +85,24 @@ export async function getRecentBoxes(limit = 24) {
     .innerJoin(user, eq(user.id, box.userId))
     .where(sql`exists (select 1 from ${boxAlbum} where ${boxAlbum.boxId} = ${box.id})`)
     .orderBy(desc(box.updatedAt))
+    .limit(limit);
+  return withCovers(rows);
+}
+
+/** Non-empty boxes created by the people `followerId` follows since `since`, newest first. */
+export async function getFollowingBoxes(followerId: string, since: Date, limit = 12) {
+  const rows = await db
+    .select(boxColumns)
+    .from(box)
+    .innerJoin(user, eq(user.id, box.userId))
+    .where(
+      and(
+        inArray(box.userId, db.select({ id: follow.followingId }).from(follow).where(eq(follow.followerId, followerId))),
+        gte(box.createdAt, since),
+        sql`exists (select 1 from ${boxAlbum} where ${boxAlbum.boxId} = ${box.id})`,
+      ),
+    )
+    .orderBy(desc(box.createdAt))
     .limit(limit);
   return withCovers(rows);
 }
@@ -126,7 +147,7 @@ export async function getBoxChoices(userId: string, albumId: string) {
 export async function getBox(id: string): Promise<BoxDetail | null> {
   if (!isBoxId(id)) return null;
   const [row] = await db
-    .select({ ...boxColumns, createdAt: box.createdAt })
+    .select(boxColumns)
     .from(box)
     .innerJoin(user, eq(user.id, box.userId))
     .where(eq(box.id, id));

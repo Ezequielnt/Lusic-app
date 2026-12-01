@@ -10,4 +10,4 @@ export const ISSUES_URL = `${SOURCE_URL}/issues`;
 export const DONATE_URL = process.env.NEXT_PUBLIC_DONATE_URL || null;
 
 /** Date shown on the privacy policy and terms. Update it when either changes. */
-export const LEGAL_UPDATED = "2026-11-29";
+export const LEGAL_UPDATED = "2026-11-30";

@@ -4,8 +4,10 @@ import { cache } from "react";
 import { db } from "@/db";
 import { album, albumArtist, albumRating, artist, follow, review, user } from "@/db/schema";
 import { coverArtUrl, type CreditedArtist } from "@/lib/music/catalog";
+import { likesAlbumSql } from "./like-sql";
+import type { LikeState } from "./likes";
 
-export type PublicUser = { id: string; name: string; username: string | null };
+export type PublicUser = { id: string; name: string; username: string | null; image?: string | null };
 
 export type Profile = PublicUser & {
   bio: string | null;
@@ -22,10 +24,30 @@ export type ActivityAlbum = {
 };
 
 export type Activity =
-  | { kind: "rating"; at: Date; user: PublicUser; album: ActivityAlbum; score: number }
-  | { kind: "review"; at: Date; user: PublicUser; album: ActivityAlbum; score: number | null; body: string | null; reviewId: string };
+  | {
+      kind: "rating";
+      at: Date;
+      user: PublicUser;
+      album: ActivityAlbum;
+      score: number;
+      /** The author likes the album: shown as a heart next to their stars. */
+      likedAlbum: boolean;
+    }
+  | {
+      kind: "review";
+      at: Date;
+      user: PublicUser;
+      album: ActivityAlbum;
+      score: number | null;
+      /** The author likes the album: shown as a heart next to their stars. */
+      likedAlbum: boolean;
+      body: string | null;
+      reviewId: string;
+      /** The viewer's like on the review. Filled in by `withReviewLikes`. */
+      likes?: LikeState;
+    };
 
-const publicUserColumns = { id: user.id, name: user.name, username: user.username };
+const publicUserColumns = { id: user.id, name: user.name, username: user.username, image: user.image };
 
 // ---------- Profiles ----------
 
@@ -33,7 +55,7 @@ const publicUserColumns = { id: user.id, name: user.name, username: user.usernam
 export const getProfile = cache(async (username: string): Promise<Profile | null> => {
   const row = await db.query.user.findFirst({
     where: eq(user.username, username.toLowerCase()),
-    columns: { id: true, name: true, username: true, bio: true, createdAt: true },
+    columns: { id: true, name: true, username: true, image: true, bio: true, createdAt: true },
   });
   if (!row) return null;
 
@@ -105,6 +127,22 @@ export async function getAlbumCredits(albumIds: string[]) {
   return credits;
 }
 
+type AlbumRow = { albumId: string; mbid: string; title: string; firstReleaseDate: string | null; coverUrl: string | null };
+
+/** Loads artist credits for the rows' albums and returns a row -> ActivityAlbum mapper. */
+async function albumMapper(rows: AlbumRow[]) {
+  const credits = await getAlbumCredits([...new Set(rows.map((row) => row.albumId))]);
+  return (row: AlbumRow): ActivityAlbum => ({
+    mbid: row.mbid,
+    title: row.title,
+    year: row.firstReleaseDate?.slice(0, 4) ?? null,
+    coverUrl: row.coverUrl ?? coverArtUrl(row.mbid),
+    artists: credits.get(row.albumId) ?? [],
+  });
+}
+
+const toUser = (row: PublicUser): PublicUser => ({ id: row.id, name: row.name, username: row.username, image: row.image });
+
 type ActivityFilter = { userIds?: string[]; followerId?: string };
 
 /**
@@ -137,6 +175,7 @@ async function getActivity(filter: ActivityFilter, limit: number): Promise<Activ
         body: review.body,
         at: review.createdAt,
         score: albumRating.score,
+        likedAlbum: likesAlbumSql(review.userId, review.albumId),
       })
       .from(review)
       .innerJoin(user, eq(user.id, review.userId))
@@ -146,7 +185,13 @@ async function getActivity(filter: ActivityFilter, limit: number): Promise<Activ
       .orderBy(desc(review.createdAt))
       .limit(limit),
     db
-      .select({ ...albumColumns, ...publicUserColumns, at: albumRating.updatedAt, score: albumRating.score })
+      .select({
+        ...albumColumns,
+        ...publicUserColumns,
+        at: albumRating.updatedAt,
+        score: albumRating.score,
+        likedAlbum: likesAlbumSql(albumRating.userId, albumRating.albumId),
+      })
       .from(albumRating)
       .innerJoin(user, eq(user.id, albumRating.userId))
       .innerJoin(album, eq(album.id, albumRating.albumId))
@@ -156,16 +201,7 @@ async function getActivity(filter: ActivityFilter, limit: number): Promise<Activ
       .limit(limit),
   ]);
 
-  const credits = await getAlbumCredits([...new Set([...reviews, ...ratings].map((row) => row.albumId))]);
-  type AlbumRow = { albumId: string; mbid: string; title: string; firstReleaseDate: string | null; coverUrl: string | null };
-  const toAlbum = (row: AlbumRow): ActivityAlbum => ({
-    mbid: row.mbid,
-    title: row.title,
-    year: row.firstReleaseDate?.slice(0, 4) ?? null,
-    coverUrl: row.coverUrl ?? coverArtUrl(row.mbid),
-    artists: credits.get(row.albumId) ?? [],
-  });
-  const toUser = (row: PublicUser): PublicUser => ({ id: row.id, name: row.name, username: row.username });
+  const toAlbum = await albumMapper([...reviews, ...ratings]);
 
   const items: Activity[] = [
     ...reviews.map((row) => ({
@@ -174,6 +210,7 @@ async function getActivity(filter: ActivityFilter, limit: number): Promise<Activ
       user: toUser(row),
       album: toAlbum(row),
       score: row.score,
+      likedAlbum: row.likedAlbum,
       body: row.body,
       reviewId: row.reviewId,
     })),
@@ -183,6 +220,7 @@ async function getActivity(filter: ActivityFilter, limit: number): Promise<Activ
       user: toUser(row),
       album: toAlbum(row),
       score: row.score,
+      likedAlbum: row.likedAlbum,
     })),
   ];
 

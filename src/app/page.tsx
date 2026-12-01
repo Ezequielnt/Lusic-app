@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { Suspense, type ReactNode } from "react";
 import { getPopularAlbums, getTopRatedAlbums } from "@/lib/music/discover";
 import { getSession } from "@/lib/session";
+import { withReviewLikes } from "@/lib/social/likes";
 import { getFeed, getGlobalActivity } from "@/lib/social/profiles";
 import { AlbumRow } from "@/components/music/album-row";
 import { ActivityList } from "@/components/social/activity-list";
@@ -64,10 +65,10 @@ export default function Home() {
 async function FriendsActivity() {
   const session = await getSession();
   if (!session) return null;
-  const items = await getFeed(session.user.id, 5);
+  const items = await withReviewLikes(await getFeed(session.user.id, 5), session.user.id);
 
   return (
-    <ListSection title="Recent friends activity" href="/feed" linkLabel="See your feed">
+    <ListSection title="Recent friends activity" href="/friends" linkLabel="See all friends activity">
       {items.length > 0 ? (
         <ActivityList items={items} />
       ) : (
@@ -117,13 +118,14 @@ async function RecentBoxes() {
 }
 
 async function RecentReviews() {
-  await connection();
-  const reviews = (await getGlobalActivity(40)).filter((item) => item.kind === "review" && item.body).slice(0, 6);
-  if (reviews.length === 0) return null;
+  const [activity, session] = await Promise.all([getGlobalActivity(40), getSession()]);
+  const recent = activity.filter((item) => item.kind === "review" && item.body).slice(0, 6);
+  if (recent.length === 0) return null;
+  const reviews = await withReviewLikes(recent, session?.user.id ?? null);
 
   return (
     <ListSection title="Recent reviews">
-      <ActivityList items={reviews} />
+      <ActivityList items={reviews} signInHref="/sign-in?next=/" />
     </ListSection>
   );
 }

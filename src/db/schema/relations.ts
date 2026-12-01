@@ -1,7 +1,7 @@
 import { relations } from "drizzle-orm";
 import { user } from "./auth";
 import { album, albumArtist, artist, track } from "./music";
-import { albumRating, artistRating, box, boxAlbum, favoriteAlbum, follow, review, trackRating } from "./social";
+import { albumLike, albumRating, artistRating, box, boxAlbum, favoriteAlbum, follow, review, reviewLike, trackLike, trackRating } from "./social";
 
 export const artistRelations = relations(artist, ({ many }) => ({
   albums: many(albumArtist),
@@ -51,9 +51,15 @@ export const artistRatingRelations = relations(artistRating, ({ one }) => ({
   artist: one(artist, { fields: [artistRating.artistId], references: [artist.id] }),
 }));
 
-export const reviewRelations = relations(review, ({ one }) => ({
+export const reviewRelations = relations(review, ({ one, many }) => ({
   user: one(user, { fields: [review.userId], references: [user.id] }),
   album: one(album, { fields: [review.albumId], references: [album.id] }),
+  likes: many(reviewLike),
+}));
+
+export const reviewLikeRelations = relations(reviewLike, ({ one }) => ({
+  user: one(user, { fields: [reviewLike.userId], references: [user.id] }),
+  review: one(review, { fields: [reviewLike.reviewId], references: [review.id] }),
 }));
 
 export const followRelations = relations(follow, ({ one }) => ({
@@ -82,4 +88,14 @@ export const boxRelations = relations(box, ({ one, many }) => ({
 export const boxAlbumRelations = relations(boxAlbum, ({ one }) => ({
   box: one(box, { fields: [boxAlbum.boxId], references: [box.id] }),
   album: one(album, { fields: [boxAlbum.albumId], references: [album.id] }),
+}));
+
+export const albumLikeRelations = relations(albumLike, ({ one }) => ({
+  user: one(user, { fields: [albumLike.userId], references: [user.id] }),
+  album: one(album, { fields: [albumLike.albumId], references: [album.id] }),
+}));
+
+export const trackLikeRelations = relations(trackLike, ({ one }) => ({
+  user: one(user, { fields: [trackLike.userId], references: [user.id] }),
+  track: one(track, { fields: [trackLike.trackId], references: [track.id] }),
 }));

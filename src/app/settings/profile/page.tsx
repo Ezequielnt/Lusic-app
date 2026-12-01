@@ -4,7 +4,10 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { db } from "@/db";
 import { getSession } from "@/lib/session";
+import { avatarUrl } from "@/lib/avatar";
+import { AvatarUploader } from "@/components/social/avatar-uploader";
 import { ProfileForm } from "@/components/social/profile-form";
+import { UserAvatar } from "@/components/social/user-avatar";
 import { Big3Manager } from "@/components/big3/big3-manager";
 import { getBig3 } from "@/lib/social/favorites";
 
@@ -27,13 +30,19 @@ async function Settings() {
 
   const profile = await db.query.user.findFirst({
     where: (user, { eq }) => eq(user.id, session.user.id),
-    columns: { name: true, username: true, bio: true },
+    columns: { name: true, username: true, bio: true, image: true },
   });
   if (!profile) redirect("/sign-in");
   const big3 = await getBig3(session.user.id);
 
   return (
     <>
+      <section className="flex flex-col gap-3">
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">Photo</h2>
+        <AvatarUploader hasPhoto={avatarUrl(profile.image, 160) !== null}>
+          <UserAvatar name={profile.name} image={profile.image} px={80} className="size-20 text-xl" />
+        </AvatarUploader>
+      </section>
       <ProfileForm initial={{ name: profile.name, username: profile.username ?? "", bio: profile.bio ?? "" }} />
       <Big3Manager albums={big3} />
       {profile.username && (

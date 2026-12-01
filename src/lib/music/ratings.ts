@@ -2,6 +2,8 @@ import "server-only";
 import { and, desc, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { albumRating, artistRating, review, user } from "@/db/schema";
+import { likesAlbumSql } from "@/lib/social/like-sql";
+import { getReviewLikeStates, type LikeState } from "@/lib/social/likes";
 
 // Scores are integers from 1 to 10 (half stars): 7 = 3.5 stars.
 
@@ -75,11 +77,15 @@ export type ReviewWithAuthor = {
   createdAt: Date;
   updatedAt: Date;
   score: number | null;
-  author: { id: string; name: string; username: string | null };
+  author: { id: string; name: string; username: string | null; image: string | null };
+  /** The author likes the album: a heart next to their stars. */
+  authorLikedAlbum: boolean;
+  /** The viewer's like on the review; null for rating-only reviews, which can't be liked. */
+  likes: LikeState | null;
 };
 
-/** Most recent reviews of an album, with the author's rating of it. */
-export async function getAlbumReviews(albumId: string, limit = 20): Promise<ReviewWithAuthor[]> {
+/** Most recent reviews of an album, with the author's rating of it and likes as seen by `viewerId`. */
+export async function getAlbumReviews(albumId: string, viewerId: string | null, limit = 20): Promise<ReviewWithAuthor[]> {
   const rows = await db
     .select({
       id: review.id,
@@ -87,9 +93,11 @@ export async function getAlbumReviews(albumId: string, limit = 20): Promise<Revi
       createdAt: review.createdAt,
       updatedAt: review.updatedAt,
       score: albumRating.score,
+      authorLikedAlbum: likesAlbumSql(review.userId, review.albumId),
       authorId: user.id,
       authorName: user.name,
       authorUsername: user.username,
+      authorImage: user.image,
     })
     .from(review)
     .innerJoin(user, eq(user.id, review.userId))
@@ -101,8 +109,13 @@ export async function getAlbumReviews(albumId: string, limit = 20): Promise<Revi
     .orderBy(desc(review.createdAt))
     .limit(limit);
 
-  return rows.map(({ authorId, authorName, authorUsername, ...rest }) => ({
+  const likes = await getReviewLikeStates(
+    new Map(rows.filter((row) => row.body).map((row) => [row.id, row.authorId])),
+    viewerId,
+  );
+  return rows.map(({ authorId, authorName, authorUsername, authorImage, ...rest }) => ({
     ...rest,
-    author: { id: authorId, name: authorName, username: authorUsername },
+    author: { id: authorId, name: authorName, username: authorUsername, image: authorImage },
+    likes: likes.get(rest.id) ?? null,
   }));
 }

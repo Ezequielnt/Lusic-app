@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { getProfile, isFollowing } from "@/lib/social/profiles";
 import { getSession } from "@/lib/session";
-import { ArtistAvatar } from "@/components/music/artist-avatar";
+import { UserAvatar } from "@/components/social/user-avatar";
 import { FollowButton } from "@/components/social/follow-button";
 import { ProfileTabs } from "@/components/social/profile-tabs";
 import { Big3Shelf } from "@/components/big3/big3-shelf";
@@ -47,7 +47,7 @@ async function ProfileHeader({ username }: { username: string }) {
   return (
     <header className="flex flex-col gap-6">
       <div className="flex flex-col items-center gap-4 text-center sm:flex-row sm:items-start sm:text-left">
-        <ArtistAvatar name={profile.name} className="size-20 text-xl sm:size-24 sm:text-2xl" />
+        <UserAvatar name={profile.name} image={profile.image} px={96} className="size-20 text-xl sm:size-24 sm:text-2xl" />
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           <div>
             <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{profile.name}</h1>

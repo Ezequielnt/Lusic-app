@@ -113,6 +113,54 @@ export const review = pgTable(
   ],
 ).enableRLS();
 
+// Likes on albums and songs: a "love it" mark, separate from the star rating.
+export const albumLike = pgTable(
+  "album_like",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    albumId: uuid("album_id")
+      .notNull()
+      .references(() => album.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.albumId] }),
+    index("album_like_album_id_idx").on(t.albumId),
+    index("album_like_created_at_idx").on(t.createdAt),
+  ],
+).enableRLS();
+
+export const trackLike = pgTable(
+  "track_like",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    trackId: uuid("track_id")
+      .notNull()
+      .references(() => track.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.trackId] }), index("track_like_track_id_idx").on(t.trackId)],
+).enableRLS();
+
+// A user's like on someone else's review. Used to rank popular reviews.
+export const reviewLike = pgTable(
+  "review_like",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    reviewId: uuid("review_id")
+      .notNull()
+      .references(() => review.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.reviewId] }), index("review_like_review_id_idx").on(t.reviewId)],
+).enableRLS();
+
 export const follow = pgTable(
   "follow",
   {
