@@ -1,5 +1,5 @@
 import "server-only";
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { albumRating, artistRating, review, user } from "@/db/schema";
 import { likesAlbumSql } from "@/lib/social/like-sql";
@@ -53,6 +53,31 @@ export async function getUserAlbumRating(userId: string, albumId: string) {
   return row?.score ?? null;
 }
 
+/** albumId -> community average (in stars, 0.5–5) and number of ratings, for albums with ratings. */
+export async function getAlbumAverages(albumIds: string[]) {
+  if (albumIds.length === 0) return new Map<string, { average: number; count: number }>();
+  const rows = await db
+    .select({
+      albumId: albumRating.albumId,
+      average: sql<number>`avg(${albumRating.score})::float / 2`,
+      count: sql<number>`count(*)::int`,
+    })
+    .from(albumRating)
+    .where(inArray(albumRating.albumId, albumIds))
+    .groupBy(albumRating.albumId);
+  return new Map(rows.map((row) => [row.albumId, { average: row.average, count: row.count }]));
+}
+
+/** albumId -> the user's score (1–10), for the albums among `albumIds` they rated. */
+export async function getUserAlbumRatings(userId: string, albumIds: string[]) {
+  if (albumIds.length === 0) return new Map<string, number>();
+  const rows = await db
+    .select({ albumId: albumRating.albumId, score: albumRating.score })
+    .from(albumRating)
+    .where(and(eq(albumRating.userId, userId), inArray(albumRating.albumId, albumIds)));
+  return new Map(rows.map((row) => [row.albumId, row.score]));
+}
+
 export async function getUserArtistRating(userId: string, artistId: string) {
   const row = await db.query.artistRating.findFirst({
     where: and(eq(artistRating.userId, userId), eq(artistRating.artistId, artistId)),
@@ -77,7 +102,7 @@ export type ReviewWithAuthor = {
   createdAt: Date;
   updatedAt: Date;
   score: number | null;
-  author: { id: string; name: string; username: string | null; image: string | null };
+  author: { id: string; name: string; username: string | null };
   /** The author likes the album: a heart next to their stars. */
   authorLikedAlbum: boolean;
   /** The viewer's like on the review; null for rating-only reviews, which can't be liked. */
@@ -97,7 +122,6 @@ export async function getAlbumReviews(albumId: string, viewerId: string | null, 
       authorId: user.id,
       authorName: user.name,
       authorUsername: user.username,
-      authorImage: user.image,
     })
     .from(review)
     .innerJoin(user, eq(user.id, review.userId))
@@ -113,9 +137,9 @@ export async function getAlbumReviews(albumId: string, viewerId: string | null, 
     new Map(rows.filter((row) => row.body).map((row) => [row.id, row.authorId])),
     viewerId,
   );
-  return rows.map(({ authorId, authorName, authorUsername, authorImage, ...rest }) => ({
+  return rows.map(({ authorId, authorName, authorUsername, ...rest }) => ({
     ...rest,
-    author: { id: authorId, name: authorName, username: authorUsername, image: authorImage },
+    author: { id: authorId, name: authorName, username: authorUsername },
     likes: likes.get(rest.id) ?? null,
   }));
 }

@@ -53,7 +53,7 @@ export function YourTrackAverage({
           disabled={pending}
           className="self-start text-xs font-medium text-accent underline-offset-4 hover:underline disabled:opacity-50"
         >
-          {pending ? "Saving…" : `Use ${rounded / 2} stars as your album rating`}
+          {pending ? "Saving…" : `Use ${rounded / 2} / 5 as your album rating`}
         </button>
       )}
       {error && (

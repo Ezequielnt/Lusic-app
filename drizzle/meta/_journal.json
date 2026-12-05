@@ -57,6 +57,34 @@
       "when": 1796087923293,
       "tag": "0007_album_and_track_likes",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796428803185,
+      "tag": "0008_artist_descriptions",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796429740692,
+      "tag": "0009_top_tracks",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796430800263,
+      "tag": "0010_box_likes",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796432284605,
+      "tag": "0011_box_comments",
+      "breakpoints": true
     }
   ]
 }

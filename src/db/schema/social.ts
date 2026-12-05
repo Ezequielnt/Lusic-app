@@ -200,6 +200,31 @@ export const favoriteAlbum = pgTable(
   ],
 ).enableRLS();
 
+// A user's three favorite songs of one album, picked from its tracklist.
+export const topTrack = pgTable(
+  "top_track",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    albumId: uuid("album_id")
+      .notNull()
+      .references(() => album.id, { onDelete: "cascade" }),
+    trackId: uuid("track_id")
+      .notNull()
+      .references(() => track.id, { onDelete: "cascade" }),
+    // 1 to 3, best first.
+    position: smallint("position").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.albumId, t.position] }),
+    unique("top_track_user_track_unique").on(t.userId, t.trackId),
+    index("top_track_album_id_idx").on(t.albumId),
+    check("top_track_position_range", sql`${t.position} between 1 and 3`),
+  ],
+).enableRLS();
+
 // "Boxes": public lists of albums made by users, like Letterboxd lists.
 export const box = pgTable(
   "box",
@@ -239,4 +264,40 @@ export const boxAlbum = pgTable(
     addedAt: timestamp("added_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.boxId, t.albumId] }), index("box_album_album_id_idx").on(t.albumId)],
+).enableRLS();
+
+// Likes on boxes. Unlike other likes, box like counts are shown. Authors can't like their own.
+export const boxLike = pgTable(
+  "box_like",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    boxId: uuid("box_id")
+      .notNull()
+      .references(() => box.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.boxId] }), index("box_like_box_id_idx").on(t.boxId)],
+).enableRLS();
+
+// Comments on boxes, shown oldest first. The author or the box's owner can delete one.
+export const boxComment = pgTable(
+  "box_comment",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    boxId: uuid("box_id")
+      .notNull()
+      .references(() => box.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    body: text("body").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("box_comment_box_id_created_at_idx").on(t.boxId, t.createdAt),
+    index("box_comment_user_id_created_at_idx").on(t.userId, t.createdAt),
+    check("box_comment_body_length", sql`length(trim(${t.body})) between 1 and 1000`),
+  ],
 ).enableRLS();

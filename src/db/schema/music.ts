@@ -47,6 +47,10 @@ export const artist = pgTable(
     // Null until the full artist (details + discography) has been fetched.
     // Artists first seen in an album's credits only have partial data.
     syncedAt: timestamp("synced_at", { withTimezone: true }),
+    // Short Wikipedia biography (CC BY-SA), found the same way as album descriptions.
+    description: text("description"),
+    descriptionUrl: text("description_url"),
+    descriptionSyncedAt: timestamp("description_synced_at", { withTimezone: true }),
   },
   (t) => [index("artist_name_idx").on(t.name)],
 ).enableRLS();

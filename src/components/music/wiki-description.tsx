@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import type { AlbumDescription as Description } from "@/lib/music/description";
+import type { WikiDescription as Description } from "@/lib/music/description";
 
 /** Wikipedia summary, clamped to a few lines with a "More" toggle. */
-export function AlbumDescription({ description }: { description: Description }) {
+export function WikiDescription({ description }: { description: Description }) {
   const [expanded, setExpanded] = useState(false);
   const long = description.text.length > 320;
 

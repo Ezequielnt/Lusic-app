@@ -155,3 +155,9 @@ export async function getReleaseGroupUrls(mbid: string) {
   const data = await mbFetch<{ relations?: MbUrlRelation[] }>(`release-group/${mbid}`, { inc: "url-rels" });
   return data?.relations ?? [];
 }
+
+/** Links attached to an artist (Wikidata, Wikipedia, official site…). */
+export async function getArtistUrls(mbid: string) {
+  const data = await mbFetch<{ relations?: MbUrlRelation[] }>(`artist/${mbid}`, { inc: "url-rels" });
+  return data?.relations ?? [];
+}

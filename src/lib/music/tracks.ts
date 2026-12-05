@@ -2,7 +2,7 @@ import "server-only";
 import { and, asc, eq, sql } from "drizzle-orm";
 import { cache } from "react";
 import { db } from "@/db";
-import { album, track, trackRating } from "@/db/schema";
+import { album, topTrack, track, trackRating } from "@/db/schema";
 import * as mb from "@/lib/musicbrainz/client";
 import type { MbRelease } from "@/lib/musicbrainz/types";
 
@@ -155,6 +155,21 @@ export async function getUserTrackRatings(userId: string, albumId: string) {
     .innerJoin(track, eq(track.id, trackRating.trackId))
     .where(and(eq(trackRating.userId, userId), eq(track.albumId, albumId)));
   return new Map(rows.map((row) => [row.trackId, row.score]));
+}
+
+// ---------- Top 3 songs ----------
+
+export const TOP_TRACKS_SIZE = 3;
+export type TopTrack = { trackId: string; title: string; position: number };
+
+/** The user's top 3 songs of an album, best first. */
+export async function getUserTopTracks(userId: string, albumId: string): Promise<TopTrack[]> {
+  return db
+    .select({ trackId: topTrack.trackId, title: track.title, position: topTrack.position })
+    .from(topTrack)
+    .innerJoin(track, eq(track.id, topTrack.trackId))
+    .where(and(eq(topTrack.userId, userId), eq(topTrack.albumId, albumId)))
+    .orderBy(asc(topTrack.position));
 }
 
 export function formatLength(ms: number | null) {

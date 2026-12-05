@@ -7,7 +7,7 @@ import { coverArtUrl, type CreditedArtist } from "@/lib/music/catalog";
 import { likesAlbumSql } from "./like-sql";
 import type { LikeState } from "./likes";
 
-export type PublicUser = { id: string; name: string; username: string | null; image?: string | null };
+export type PublicUser = { id: string; name: string; username: string | null };
 
 export type Profile = PublicUser & {
   bio: string | null;
@@ -47,7 +47,7 @@ export type Activity =
       likes?: LikeState;
     };
 
-const publicUserColumns = { id: user.id, name: user.name, username: user.username, image: user.image };
+const publicUserColumns = { id: user.id, name: user.name, username: user.username };
 
 // ---------- Profiles ----------
 
@@ -55,7 +55,7 @@ const publicUserColumns = { id: user.id, name: user.name, username: user.usernam
 export const getProfile = cache(async (username: string): Promise<Profile | null> => {
   const row = await db.query.user.findFirst({
     where: eq(user.username, username.toLowerCase()),
-    columns: { id: true, name: true, username: true, image: true, bio: true, createdAt: true },
+    columns: { id: true, name: true, username: true, bio: true, createdAt: true },
   });
   if (!row) return null;
 
@@ -141,7 +141,7 @@ async function albumMapper(rows: AlbumRow[]) {
   });
 }
 
-const toUser = (row: PublicUser): PublicUser => ({ id: row.id, name: row.name, username: row.username, image: row.image });
+const toUser = (row: PublicUser): PublicUser => ({ id: row.id, name: row.name, username: row.username });
 
 type ActivityFilter = { userIds?: string[]; followerId?: string };
 

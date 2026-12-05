@@ -1,7 +1,7 @@
 import { relations } from "drizzle-orm";
 import { user } from "./auth";
 import { album, albumArtist, artist, track } from "./music";
-import { albumLike, albumRating, artistRating, box, boxAlbum, favoriteAlbum, follow, review, reviewLike, trackLike, trackRating } from "./social";
+import { albumLike, albumRating, artistRating, box, boxAlbum, boxComment, boxLike, favoriteAlbum, follow, review, reviewLike, trackLike, trackRating } from "./social";
 
 export const artistRelations = relations(artist, ({ many }) => ({
   albums: many(albumArtist),
@@ -98,4 +98,14 @@ export const albumLikeRelations = relations(albumLike, ({ one }) => ({
 export const trackLikeRelations = relations(trackLike, ({ one }) => ({
   user: one(user, { fields: [trackLike.userId], references: [user.id] }),
   track: one(track, { fields: [trackLike.trackId], references: [track.id] }),
+}));
+
+export const boxLikeRelations = relations(boxLike, ({ one }) => ({
+  user: one(user, { fields: [boxLike.userId], references: [user.id] }),
+  box: one(box, { fields: [boxLike.boxId], references: [box.id] }),
+}));
+
+export const boxCommentRelations = relations(boxComment, ({ one }) => ({
+  user: one(user, { fields: [boxComment.userId], references: [user.id] }),
+  box: one(box, { fields: [boxComment.boxId], references: [box.id] }),
 }));

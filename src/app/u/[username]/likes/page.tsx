@@ -4,6 +4,8 @@ import { Suspense } from "react";
 import { getSession } from "@/lib/session";
 import { getUserLikedAlbums, getUserLikedReviews, getUserLikedTracks, withReviewLikes } from "@/lib/social/likes";
 import { getProfile } from "@/lib/social/profiles";
+import { getUserLikedBoxes } from "@/lib/social/boxes";
+import { BoxCard } from "@/components/boxes/box-card";
 import { AlbumCard } from "@/components/music/album-card";
 import { SongList } from "@/components/music/song-list";
 import { ActivityList } from "@/components/social/activity-list";
@@ -27,21 +29,22 @@ export default function UserLikesPage({ params }: PageProps<"/u/[username]/likes
 async function UserLikes({ username }: { username: string }) {
   const profile = await getProfile(username);
   if (!profile) notFound();
-  const [albums, tracks, likedReviews, session] = await Promise.all([
+  const [albums, tracks, likedReviews, boxes, session] = await Promise.all([
     getUserLikedAlbums(profile.id),
     getUserLikedTracks(profile.id),
     getUserLikedReviews(profile.id),
+    getUserLikedBoxes(profile.id),
     getSession(),
   ]);
   const viewerId = session?.user.id ?? null;
   const reviews = await withReviewLikes(likedReviews, viewerId);
   const isSelf = viewerId === profile.id;
 
-  if (albums.length === 0 && tracks.length === 0 && reviews.length === 0) {
+  if (albums.length === 0 && tracks.length === 0 && reviews.length === 0 && boxes.length === 0) {
     return (
       <p className="py-6 text-sm text-muted">
         {isSelf
-          ? "Nothing liked yet. Tap the heart on an album, a song or a review to keep it here."
+          ? "Nothing liked yet. Tap the heart on an album, a song, a review or a box to keep it here."
           : `${profile.name} hasn't liked anything yet.`}
       </p>
     );
@@ -70,6 +73,18 @@ async function UserLikes({ username }: { username: string }) {
       {reviews.length > 0 && (
         <Section title="Reviews">
           <ActivityList items={reviews} signInHref={`/sign-in?next=/u/${profile.username}/likes`} />
+        </Section>
+      )}
+
+      {boxes.length > 0 && (
+        <Section title="Boxes">
+          <ul className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3">
+            {boxes.map((box) => (
+              <li key={box.id}>
+                <BoxCard box={box} />
+              </li>
+            ))}
+          </ul>
         </Section>
       )}
     </div>

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReviewWithAuthor } from "@/lib/music/ratings";
 import { LikeButton, LikedMark } from "@/components/social/like-button";
 import { UserAvatar } from "@/components/social/user-avatar";
@@ -19,7 +20,7 @@ export function ReviewList({ reviews, signInHref }: { reviews: ReviewWithAuthor[
         return (
           <li key={review.id} className="flex flex-col gap-2 py-4 first:pt-0">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-              <UserAvatar name={review.author.name} image={review.author.image} px={24} className="size-6 text-[10px]" />
+              <UserAvatar name={review.author.name} className="size-6 text-[10px]" />
               <UserLink user={review.author} />
               {review.author.username && <span className="text-muted">@{review.author.username}</span>}
               {review.score !== null && <Stars score={review.score} className="size-3.5" />}
@@ -29,10 +30,10 @@ export function ReviewList({ reviews, signInHref }: { reviews: ReviewWithAuthor[
               <p className="whitespace-pre-line break-words leading-relaxed text-foreground">{review.body}</p>
             )}
             <div className="flex items-center gap-4">
-              <time dateTime={review.createdAt.toISOString()} className="text-xs text-muted">
-                {dateFormat.format(review.createdAt)}
+              <Link href={`/review/${review.id}`} className="text-xs text-muted underline-offset-4 hover:text-foreground hover:underline">
+                <time dateTime={review.createdAt.toISOString()}>{dateFormat.format(review.createdAt)}</time>
                 {edited && " · edited"}
-              </time>
+              </Link>
               {review.likes && <LikeButton target="review" id={review.id} likes={review.likes} signInHref={signInHref} />}
             </div>
           </li>

@@ -21,7 +21,7 @@ export function SearchForm({
   autoFocus = false,
 }: {
   defaultValue?: string;
-  type?: "albums" | "artists";
+  type?: "albums" | "artists" | "boxes";
   autoFocus?: boolean;
 }) {
   return (

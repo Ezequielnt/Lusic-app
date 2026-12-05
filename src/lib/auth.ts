@@ -4,8 +4,6 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
 import { username } from "better-auth/plugins/username";
 import { db, schema } from "@/db";
-import { avatarPublicId } from "./avatar";
-import { deleteImage } from "./cloudinary";
 import { sendEmail } from "./email";
 
 // Email verification is off until a real email provider is set up (see .env.example).
@@ -42,26 +40,6 @@ export const auth = betterAuth({
         subject: "Verify your Lusic email",
         text: `Hi ${user.name},\n\nWelcome to Lusic! Open this link to verify your email:\n${url}`,
       });
-    },
-  },
-
-  databaseHooks: {
-    user: {
-      update: {
-        // Profile photos are only set by our own upload flow (src/lib/actions/avatar.ts,
-        // which writes with Drizzle), never through Better Auth's update-user endpoint.
-        // The hook can only add fields, not drop them, so reject such updates outright.
-        before: async (data, context) => {
-          if (context && data.image !== undefined) return false;
-        },
-      },
-      delete: {
-        // Account deletion: remove their photo from Cloudinary too.
-        after: async (deleted) => {
-          const publicId = avatarPublicId(deleted.image);
-          if (publicId) await deleteImage(publicId).catch(() => {});
-        },
-      },
     },
   },
 

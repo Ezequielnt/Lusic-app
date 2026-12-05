@@ -1,7 +1,7 @@
 import "server-only";
 import { and, asc, desc, eq, gte, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { album, box, boxAlbum, follow, user } from "@/db/schema";
+import { album, box, boxAlbum, boxComment, boxLike, follow, user } from "@/db/schema";
 import { coverArtUrl } from "@/lib/music/catalog";
 import { getAlbumCredits, type ActivityAlbum, type PublicUser } from "./profiles";
 
@@ -14,6 +14,8 @@ export type BoxSummary = {
   updatedAt: Date;
   author: PublicUser;
   albumCount: number;
+  /** Boxes are the one place where like counts are shown. */
+  likeCount: number;
   /** Covers of the first few albums, for the card. */
   covers: { mbid: string; url: string; title: string }[];
 };
@@ -40,6 +42,7 @@ type BoxRow = {
   authorName: string;
   authorUsername: string | null;
   albumCount: number;
+  likeCount: number;
 };
 
 const boxColumns = {
@@ -53,6 +56,7 @@ const boxColumns = {
   authorName: user.name,
   authorUsername: user.username,
   albumCount: sql<number>`(select count(*)::int from ${boxAlbum} where ${boxAlbum.boxId} = ${box.id})`,
+  likeCount: sql<number>`(select count(*)::int from ${boxLike} where ${boxLike.boxId} = ${box.id})`,
 };
 
 /** Adds the first covers of each box. */
@@ -89,6 +93,32 @@ export async function getRecentBoxes(limit = 24) {
   return withCovers(rows);
 }
 
+/**
+ * Boxes the community is liking: likes from the last 30 days, each worth half as
+ * much per week of age, so new favourites can rise. Ties go to the most liked overall.
+ */
+export async function getPopularBoxes(limit = 6) {
+  const recent = sql<number>`coalesce((
+    select sum(power(0.5, extract(epoch from now() - ${boxLike.createdAt}) / 604800))
+    from ${boxLike}
+    where ${boxLike.boxId} = ${box.id} and ${boxLike.createdAt} > now() - interval '30 days'
+  ), 0)`;
+  const total = sql<number>`(select count(*) from ${boxLike} where ${boxLike.boxId} = ${box.id})`;
+  const rows = await db
+    .select(boxColumns)
+    .from(box)
+    .innerJoin(user, eq(user.id, box.userId))
+    .where(
+      and(
+        sql`exists (select 1 from ${boxAlbum} where ${boxAlbum.boxId} = ${box.id})`,
+        sql`exists (select 1 from ${boxLike} where ${boxLike.boxId} = ${box.id} and ${boxLike.createdAt} > now() - interval '30 days')`,
+      ),
+    )
+    .orderBy(desc(recent), desc(total), desc(box.updatedAt))
+    .limit(limit);
+  return withCovers(rows);
+}
+
 /** Non-empty boxes created by the people `followerId` follows since `since`, newest first. */
 export async function getFollowingBoxes(followerId: string, since: Date, limit = 12) {
   const rows = await db
@@ -108,13 +138,14 @@ export async function getFollowingBoxes(followerId: string, since: Date, limit =
 }
 
 /** A user's boxes, newest first. Includes empty ones. */
-export async function getUserBoxes(userId: string) {
+/** A user's boxes, most recently updated first, or most liked first with `order: "likes"`. */
+export async function getUserBoxes(userId: string, order: "updated" | "likes" = "updated") {
   const rows = await db
     .select(boxColumns)
     .from(box)
     .innerJoin(user, eq(user.id, box.userId))
     .where(eq(box.userId, userId))
-    .orderBy(desc(box.updatedAt));
+    .orderBy(...(order === "likes" ? [desc(boxColumns.likeCount), desc(box.updatedAt)] : [desc(box.updatedAt)]));
   return withCovers(rows);
 }
 
@@ -182,4 +213,69 @@ export async function getBox(id: string): Promise<BoxDetail | null> {
       artists: credits.get(a.albumId) ?? [],
     })),
   };
+}
+
+/** Whether `viewerId` likes a box. */
+export async function isBoxLiked(boxId: string, viewerId: string | null) {
+  if (!viewerId) return false;
+  const row = await db.query.boxLike.findFirst({
+    where: and(eq(boxLike.userId, viewerId), eq(boxLike.boxId, boxId)),
+    columns: { createdAt: true },
+  });
+  return Boolean(row);
+}
+
+/** Boxes a user liked, most recently liked first, skipping empty ones. */
+export async function getUserLikedBoxes(userId: string, limit = 30) {
+  const rows = await db
+    .select(boxColumns)
+    .from(boxLike)
+    .innerJoin(box, eq(box.id, boxLike.boxId))
+    .innerJoin(user, eq(user.id, box.userId))
+    .where(and(eq(boxLike.userId, userId), sql`exists (select 1 from ${boxAlbum} where ${boxAlbum.boxId} = ${box.id})`))
+    .orderBy(desc(boxLike.createdAt))
+    .limit(limit);
+  return withCovers(rows);
+}
+
+export type BoxComment = { id: string; body: string; createdAt: Date; author: PublicUser };
+
+/** A box's comments, oldest first. */
+export async function getBoxComments(boxId: string, limit = 200): Promise<BoxComment[]> {
+  const rows = await db
+    .select({
+      id: boxComment.id,
+      body: boxComment.body,
+      createdAt: boxComment.createdAt,
+      authorId: user.id,
+      authorName: user.name,
+      authorUsername: user.username,
+    })
+    .from(boxComment)
+    .innerJoin(user, eq(user.id, boxComment.userId))
+    .where(eq(boxComment.boxId, boxId))
+    .orderBy(asc(boxComment.createdAt))
+    .limit(limit);
+  return rows.map(({ authorId, authorName, authorUsername, ...row }) => ({
+    ...row,
+    author: { id: authorId, name: authorName, username: authorUsername },
+  }));
+}
+
+/** Non-empty boxes whose title or description contains `q`, title matches and most liked first. */
+export async function searchBoxes(q: string, limit = 50) {
+  const pattern = `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+  const rows = await db
+    .select(boxColumns)
+    .from(box)
+    .innerJoin(user, eq(user.id, box.userId))
+    .where(
+      and(
+        sql`(${box.title} ilike ${pattern} or ${box.description} ilike ${pattern})`,
+        sql`exists (select 1 from ${boxAlbum} where ${boxAlbum.boxId} = ${box.id})`,
+      ),
+    )
+    .orderBy(desc(sql`${box.title} ilike ${pattern}`), desc(boxColumns.likeCount), desc(box.updatedAt))
+    .limit(limit);
+  return withCovers(rows);
 }

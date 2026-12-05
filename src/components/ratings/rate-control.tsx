@@ -7,8 +7,9 @@ import { StarIcon, starFill } from "./star-icon";
 const actions = { album: rateAlbum, artist: rateArtist, track: rateTrack };
 
 /**
- * Interactive 5-star rating with half stars. Click a star's left half for
- * a half star; click your current rating again to remove it.
+ * Interactive 5-record rating with halves. Click a record's left half for a half.
+ * Clicking the record your rating ends on lowers it by a half instead, so from
+ * 4 it goes 3.5, then 3; from 1, two clicks remove the rating.
  * `compact` is a small inline version for lists (tracklists).
  */
 export function RateControl({
@@ -32,6 +33,12 @@ export function RateControl({
 
   const shown = hover ?? score ?? 0;
 
+  /** The score a click on `value` (1–10) gives: a half less when it lands on the current record. */
+  function resultOf(value: number) {
+    const sameRecord = score !== null && Math.ceil(score / 2) === Math.ceil(value / 2);
+    return sameRecord ? score - 1 : value;
+  }
+
   function rate(next: number | null) {
     setError(null);
     startTransition(async () => {
@@ -51,21 +58,27 @@ export function RateControl({
       {Array.from({ length: 5 }, (_, i) => (
         <span key={i} className="relative">
           <StarIcon fill={starFill(shown, i)} className={compact ? "size-6 sm:size-5" : "size-9 sm:size-8"} />
-          {[2 * i + 1, 2 * i + 2].map((value) => (
-            <button
-              key={value}
-              type="button"
-              aria-label={`${value / 2} stars`}
-              aria-pressed={score === value}
-              onMouseEnter={() => setHover(value)}
-              onFocus={() => setHover(value)}
-              onBlur={() => setHover(null)}
-              onClick={() => rate(score === value ? null : value)}
-              className={`absolute inset-y-0 w-1/2 cursor-pointer rounded-sm focus-visible:outline-2 focus-visible:outline-accent ${
-                value % 2 === 1 ? "left-0" : "right-0"
-              }`}
-            />
-          ))}
+          {[2 * i + 1, 2 * i + 2].map((value) => {
+            const next = resultOf(value);
+            return (
+              <button
+                key={value}
+                type="button"
+                aria-label={next === value ? `${value / 2} out of 5` : next > 0 ? `Lower to ${next / 2}` : "Remove rating"}
+                aria-pressed={score === value}
+                onMouseEnter={() => setHover(next)}
+                onFocus={() => setHover(next)}
+                onBlur={() => setHover(null)}
+                onClick={() => {
+                  rate(next > 0 ? next : null);
+                  setHover(null); // show the new score until the pointer moves again
+                }}
+                className={`absolute inset-y-0 w-1/2 cursor-pointer rounded-sm focus-visible:outline-2 focus-visible:outline-accent ${
+                  value % 2 === 1 ? "left-0" : "right-0"
+                }`}
+              />
+            );
+          })}
         </span>
       ))}
     </div>

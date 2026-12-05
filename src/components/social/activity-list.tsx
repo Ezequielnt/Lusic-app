@@ -57,7 +57,15 @@ function AlbumItem({ item, showUser, signInHref }: { item: Activity; showUser: b
               <UserLink user={item.user} className="font-medium text-foreground" />{" "}
             </>
           )}
-          {written ? (showUser ? "reviewed" : "Reviewed") : showUser ? "rated" : "Rated"}
+          {written ? (
+            <Link href={`/review/${item.reviewId}`} className="underline-offset-4 hover:text-foreground hover:underline">
+              {showUser ? "reviewed" : "Reviewed"}
+            </Link>
+          ) : showUser ? (
+            "rated"
+          ) : (
+            "Rated"
+          )}
         </p>
         <div className="min-w-0">
           <Link href={`/album/${item.album.mbid}`} className="font-medium leading-snug hover:underline underline-offset-4">
@@ -72,9 +80,15 @@ function AlbumItem({ item, showUser, signInHref }: { item: Activity; showUser: b
           <RelativeTime date={item.at} />
         </div>
         {item.kind === "review" && item.body && (
-          <p className="mt-1 line-clamp-6 whitespace-pre-line break-words text-sm leading-relaxed text-foreground">
-            {item.body}
-          </p>
+          <Link
+            href={`/review/${item.reviewId}`}
+            className="mt-1 -mx-2 rounded-lg px-2 py-1 transition hover:bg-surface"
+            aria-label={`Read ${item.user.name}'s review of ${item.album.title}`}
+          >
+            <p className="line-clamp-6 whitespace-pre-line break-words text-sm leading-relaxed text-foreground">
+              {item.body}
+            </p>
+          </Link>
         )}
         {item.kind === "review" && item.likes && (
           <div className="mt-1">

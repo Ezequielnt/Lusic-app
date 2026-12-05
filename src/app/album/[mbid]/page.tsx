@@ -6,7 +6,7 @@ import { ArtistCredit } from "@/components/music/artist-credit";
 import { Cover } from "@/components/music/cover";
 import { albumTypeLabel } from "@/components/music/labels";
 import { Tracklist } from "@/components/music/tracklist";
-import { AlbumDescription } from "@/components/music/album-description";
+import { WikiDescription } from "@/components/music/wiki-description";
 import { getAlbumDescription } from "@/lib/music/description";
 import { Big3Button } from "@/components/big3/big3-button";
 import { AddToBox } from "@/components/boxes/add-to-box";
@@ -29,8 +29,10 @@ import {
   countAlbumTracks,
   getAlbumTrackRatings,
   getAlbumTracks,
+  getUserTopTracks,
   getUserTrackRatings,
 } from "@/lib/music/tracks";
+import { TopTracksCard } from "@/components/ratings/top-tracks";
 import { getSession } from "@/lib/session";
 import { BIG3_SIZE, getBig3 } from "@/lib/social/favorites";
 import { getLikedTrackIds, isAlbumLiked } from "@/lib/social/likes";
@@ -191,7 +193,7 @@ async function AlbumCommunity({ albumId, mbid }: { albumId: string; mbid: string
           </Suspense>
         </section>
 
-        <section className="flex flex-col gap-4">
+        <section id="reviews" className="flex scroll-mt-20 flex-col gap-4">
           <h2 className="text-lg font-semibold">
             Reviews {reviews.length > 0 && <span className="font-normal text-muted">({reviews.length})</span>}
           </h2>
@@ -227,19 +229,24 @@ async function AlbumTracks({ albumId, mbid, userId }: { albumId: string; mbid: s
     return <p className="text-sm text-muted">MusicBrainz doesn&apos;t have a tracklist for this album yet.</p>;
   }
 
-  const [ratings, myScores, likedIds] = await Promise.all([
+  const [ratings, myScores, likedIds, myTop] = await Promise.all([
     getAlbumTrackRatings(albumId),
     userId ? getUserTrackRatings(userId, albumId) : null,
     getLikedTrackIds(albumId, userId),
+    userId ? getUserTopTracks(userId, albumId) : null,
   ]);
   return (
-    <Tracklist
-      tracks={tracks}
-      ratings={ratings}
-      myScores={myScores}
-      likedIds={likedIds}
-      signInHref={userId ? undefined : `/sign-in?next=/album/${mbid}`}
-    />
+    <>
+      {myTop && <TopTracksCard picks={myTop} />}
+      <Tracklist
+        tracks={tracks}
+        ratings={ratings}
+        myScores={myScores}
+        likedIds={likedIds}
+        topRanks={myTop ? new Map(myTop.map((pick) => [pick.trackId, pick.position])) : null}
+        signInHref={userId ? undefined : `/sign-in?next=/album/${mbid}`}
+      />
+    </>
   );
 }
 
@@ -259,7 +266,7 @@ async function AlbumAbout({ albumId, mbid }: { albumId: string; mbid: string }) 
   if (!description) return null;
   return (
     <div className="mt-3 text-left">
-      <AlbumDescription description={description} />
+      <WikiDescription description={description} />
     </div>
   );
 }

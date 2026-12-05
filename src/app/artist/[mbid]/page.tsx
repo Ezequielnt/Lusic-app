@@ -4,7 +4,8 @@ import { Suspense } from "react";
 import { getArtist, isMbid, type ArtistDetail } from "@/lib/music/catalog";
 import { AlbumCard } from "@/components/music/album-card";
 import { ArtistImage } from "@/components/music/artist-image";
-import { artistTypeLabel, countryName } from "@/components/music/labels";
+import { WikiDescription } from "@/components/music/wiki-description";
+import { getArtistDescription } from "@/lib/music/description";
 import { RateControl } from "@/components/ratings/rate-control";
 import { RatingStatsView } from "@/components/ratings/rating-stats";
 import { SignInPrompt } from "@/components/ratings/sign-in-prompt";
@@ -34,7 +35,6 @@ async function ArtistView({ mbid }: { mbid: string }) {
   const artist = await getArtist(mbid);
   if (!artist) notFound();
 
-  const meta = [artistTypeLabel(artist.type), countryName(artist.country)].filter(Boolean).join(" · ");
   const sections = groupDiscography(artist.albums);
 
   return (
@@ -49,10 +49,13 @@ async function ArtistView({ mbid }: { mbid: string }) {
         />
         <div className="flex min-w-0 flex-col gap-1">
           <h1 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{artist.name}</h1>
-          {meta && <p className="text-sm text-muted">{meta}</p>}
           {artist.disambiguation && <p className="text-sm text-muted">{artist.disambiguation}</p>}
         </div>
       </header>
+
+      <Suspense fallback={<BioSkeleton />}>
+        <ArtistBio artistId={artist.id} mbid={artist.mbid} />
+      </Suspense>
 
       <Suspense fallback={<div className="h-28 animate-pulse rounded-xl bg-surface" />}>
         <ArtistRating artistId={artist.id} mbid={artist.mbid} />
@@ -88,6 +91,28 @@ async function ArtistView({ mbid }: { mbid: string }) {
         .
       </p>
     </article>
+  );
+}
+
+/** Wikipedia biography. The first visit looks it up, so it streams in on its own. */
+async function ArtistBio({ artistId, mbid }: { artistId: string; mbid: string }) {
+  const description = await getArtistDescription(artistId, mbid);
+  if (!description) return null;
+  return (
+    <section className="-mt-4 flex max-w-3xl flex-col gap-2">
+      <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">About</h2>
+      <WikiDescription description={description} />
+    </section>
+  );
+}
+
+function BioSkeleton() {
+  return (
+    <div className="-mt-4 flex max-w-3xl flex-col gap-2" aria-hidden="true">
+      <div className="h-3.5 w-full animate-pulse rounded bg-surface" />
+      <div className="h-3.5 w-full animate-pulse rounded bg-surface" />
+      <div className="h-3.5 w-2/3 animate-pulse rounded bg-surface" />
+    </div>
   );
 }
 

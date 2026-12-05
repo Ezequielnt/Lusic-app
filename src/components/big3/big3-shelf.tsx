@@ -45,7 +45,7 @@ export function Big3Shelf({ albums, isSelf, name }: { albums: FavoriteAlbum[]; i
               >
                 {album.title}
               </Link>
-              <ArtistCredit artists={album.artists} linked={false} className="line-clamp-1 text-xs text-muted" />
+              <ArtistCredit artists={album.artists} className="line-clamp-1 text-xs text-muted" />
             </div>
           </li>
         ))}

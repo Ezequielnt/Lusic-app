@@ -25,7 +25,7 @@ export function RatingStatsView({ stats }: { stats: RatingStats }) {
           {stats.distribution.map((count, i) => (
             <div
               key={i}
-              title={`${(i + 1) / 2} stars: ${count}`}
+              title={`${(i + 1) / 2} / 5: ${count}`}
               className="flex-1 rounded-t-sm bg-bar"
               style={{ height: `${max > 0 ? Math.max((count / max) * 100, count > 0 ? 8 : 2) : 2}%` }}
             />

@@ -1,10 +1,10 @@
 import "server-only";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
-import { album } from "@/db/schema";
+import { album, artist } from "@/db/schema";
 import * as mb from "@/lib/musicbrainz/client";
 
-// Descriptions come from the English Wikipedia summary of the album, found through
+// Descriptions come from the English Wikipedia summary of an album or artist, found through
 // the Wikidata link that MusicBrainz keeps (the same thing musicbrainz.org shows).
 // Wikipedia text is CC BY-SA 4.0: the UI credits it and links to the article.
 
@@ -13,7 +13,8 @@ const TIMEOUT_MS = 8000;
 const USER_AGENT =
   process.env.MUSICBRAINZ_USER_AGENT || "Lusic/0.1 ( https://github.com/Ezequielnt/Lusic-app )";
 
-export type AlbumDescription = { text: string; url: string };
+export type WikiDescription = { text: string; url: string };
+type Kind = "album" | "artist";
 
 async function getJson<T>(url: string): Promise<T | null> {
   const response = await fetch(url, {
@@ -25,9 +26,9 @@ async function getJson<T>(url: string): Promise<T | null> {
   return (await response.json()) as T;
 }
 
-/** English Wikipedia article title for a release group, via its Wikidata or Wikipedia link. */
-async function findWikipediaTitle(mbid: string): Promise<string | null> {
-  const relations = await mb.getReleaseGroupUrls(mbid);
+/** English Wikipedia article title for a release group or artist, via its Wikidata or Wikipedia link. */
+async function findWikipediaTitle(kind: Kind, mbid: string): Promise<string | null> {
+  const relations = kind === "album" ? await mb.getReleaseGroupUrls(mbid) : await mb.getArtistUrls(mbid);
 
   const wikipedia = relations.find(
     (rel) => rel.type === "wikipedia" && rel.url.resource.startsWith("https://en.wikipedia.org/wiki/"),
@@ -44,8 +45,8 @@ async function findWikipediaTitle(mbid: string): Promise<string | null> {
   return data?.entities?.[qid]?.sitelinks?.enwiki?.title ?? null;
 }
 
-async function fetchDescription(mbid: string): Promise<AlbumDescription | null> {
-  const title = await findWikipediaTitle(mbid);
+async function fetchDescription(kind: Kind, mbid: string): Promise<WikiDescription | null> {
+  const title = await findWikipediaTitle(kind, mbid);
   if (!title) return null;
 
   const summary = await getJson<{ type: string; extract?: string; content_urls?: { desktop: { page: string } } }>(
@@ -59,27 +60,31 @@ async function fetchDescription(mbid: string): Promise<AlbumDescription | null> 
 }
 
 /**
- * The album's Wikipedia summary, fetched the first time and refreshed monthly.
- * Returns null when there is none. On network errors it keeps the stored copy.
+ * The Wikipedia summary of an album or artist, fetched the first time and refreshed
+ * monthly. Returns null when there is none. On network errors it keeps the stored copy.
  */
-export async function getAlbumDescription(albumId: string, mbid: string): Promise<AlbumDescription | null> {
-  const row = await db.query.album.findFirst({
-    where: eq(album.id, albumId),
-    columns: { description: true, descriptionUrl: true, descriptionSyncedAt: true },
-  });
-  const stored = row?.description && row.descriptionUrl ? { text: row.description, url: row.descriptionUrl } : null;
-  if (row?.descriptionSyncedAt && Date.now() - row.descriptionSyncedAt.getTime() < STALE_AFTER_MS) return stored;
+async function getDescription(kind: Kind, id: string, mbid: string): Promise<WikiDescription | null> {
+  const table = kind === "album" ? album : artist;
+  const [row] = await db
+    .select({ text: table.description, url: table.descriptionUrl, syncedAt: table.descriptionSyncedAt })
+    .from(table)
+    .where(eq(table.id, id));
+  const stored = row?.text && row.url ? { text: row.text, url: row.url } : null;
+  if (row?.syncedAt && Date.now() - row.syncedAt.getTime() < STALE_AFTER_MS) return stored;
 
-  let fresh: AlbumDescription | null;
+  let fresh: WikiDescription | null;
   try {
-    fresh = await fetchDescription(mbid);
+    fresh = await fetchDescription(kind, mbid);
   } catch {
     return stored; // try again on a later visit
   }
 
   await db
-    .update(album)
+    .update(table)
     .set({ description: fresh?.text ?? null, descriptionUrl: fresh?.url ?? null, descriptionSyncedAt: new Date() })
-    .where(eq(album.id, albumId));
+    .where(eq(table.id, id));
   return fresh;
 }
+
+export const getAlbumDescription = (albumId: string, mbid: string) => getDescription("album", albumId, mbid);
+export const getArtistDescription = (artistId: string, mbid: string) => getDescription("artist", artistId, mbid);

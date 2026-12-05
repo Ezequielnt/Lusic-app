@@ -79,7 +79,7 @@ async function UserNav() {
         title={user.username ? `@${user.username}` : user.name}
         className="rounded-full p-0.5 hover:ring-2 hover:ring-line-strong"
       >
-        <UserAvatar name={user.name} image={user.image} px={32} className="size-8 text-xs" />
+        <UserAvatar name={user.name} className="size-8 text-xs" />
       </Link>
     </nav>
   );

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter, Space_Grotesk } from "next/font/google";
 import { Suspense } from "react";
 import { BottomNavPlaceholder, BottomNavWithSession } from "@/components/bottom-nav-session";
+import { ScrollRestorer } from "@/components/scroll-restorer";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { ThemeScript } from "@/components/theme-script";
@@ -56,6 +57,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Suspense fallback={<BottomNavPlaceholder />}>
           <BottomNavWithSession />
         </Suspense>
+        <ScrollRestorer />
       </body>
     </html>
   );

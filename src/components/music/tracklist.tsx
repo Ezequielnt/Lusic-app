@@ -3,6 +3,7 @@ import { formatLength } from "@/lib/music/tracks";
 import { RateControl } from "@/components/ratings/rate-control";
 import { StarIcon } from "@/components/ratings/star-icon";
 import { LikeButton } from "@/components/social/like-button";
+import { TopTrackButton } from "@/components/ratings/top-tracks";
 
 /** The album's songs, each with its community average and (when signed in) the user's stars. */
 export function Tracklist({
@@ -10,6 +11,7 @@ export function Tracklist({
   ratings,
   myScores,
   likedIds,
+  topRanks,
   signInHref,
 }: {
   tracks: Track[];
@@ -18,11 +20,14 @@ export function Tracklist({
   myScores: Map<string, number> | null;
   /** Ids of the songs the viewer likes. */
   likedIds: Set<string>;
+  /** trackId -> place (1–3) in the viewer's top 3. null when signed out. */
+  topRanks: Map<string, number> | null;
   /** Set when signed out: the heart links here. */
   signInHref?: string;
 }) {
   const signedIn = myScores !== null;
   const multiDisc = tracks.some((t) => t.disc > 1);
+  const topFull = (topRanks?.size ?? 0) >= 3;
 
   return (
     <ol className="flex flex-col">
@@ -59,6 +64,9 @@ export function Tracklist({
                   )}
                 </span>
               </div>
+              {topRanks && (
+                <TopTrackButton trackId={t.id} title={t.title} rank={topRanks.get(t.id) ?? null} full={topFull} />
+              )}
               <LikeButton
                 target="track"
                 id={t.id}

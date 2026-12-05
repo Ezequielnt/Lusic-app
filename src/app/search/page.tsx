@@ -2,16 +2,17 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { searchAlbums, searchArtists } from "@/lib/music/catalog";
+import { searchBoxes } from "@/lib/social/boxes";
+import { BoxCard } from "@/components/boxes/box-card";
 import { AlbumCard } from "@/components/music/album-card";
 import { ArtistImage } from "@/components/music/artist-image";
-import { artistTypeLabel, countryName } from "@/components/music/labels";
 import { SearchForm } from "@/components/search-form";
 import { ShowMore } from "@/components/show-more";
 import { Alert } from "@/components/ui/alert";
 
 export const metadata: Metadata = { title: "Search" };
 
-type SearchType = "albums" | "artists";
+type SearchType = "artists" | "albums" | "boxes";
 
 export default function SearchPage({ searchParams }: PageProps<"/search">) {
   return (
@@ -25,7 +26,13 @@ export default function SearchPage({ searchParams }: PageProps<"/search">) {
               {q && <SearchTabs q={q} type={type} />}
               {q && (
                 <Suspense key={`${type}:${q}`} fallback={<ResultsSkeleton type={type} />}>
-                  {type === "artists" ? <ArtistResults q={q} /> : <AlbumResults q={q} />}
+                  {type === "artists" ? (
+                    <ArtistResults q={q} />
+                  ) : type === "albums" ? (
+                    <AlbumResults q={q} />
+                  ) : (
+                    <BoxResults q={q} />
+                  )}
                 </Suspense>
               )}
             </>
@@ -39,7 +46,7 @@ export default function SearchPage({ searchParams }: PageProps<"/search">) {
 function parseParams(params: Record<string, string | string[] | undefined>) {
   const raw = Array.isArray(params.q) ? params.q[0] : params.q;
   const q = (raw ?? "").trim().slice(0, 100);
-  const type: SearchType = params.type === "albums" ? "albums" : "artists";
+  const type: SearchType = params.type === "albums" || params.type === "boxes" ? params.type : "artists";
   return { q, type };
 }
 
@@ -47,6 +54,7 @@ function SearchTabs({ q, type }: { q: string; type: SearchType }) {
   const tabs: { value: SearchType; label: string }[] = [
     { value: "artists", label: "Artists" },
     { value: "albums", label: "Albums" },
+    { value: "boxes", label: "Boxes" },
   ];
   return (
     <nav className="flex gap-1 border-b border-line">
@@ -65,6 +73,27 @@ function SearchTabs({ q, type }: { q: string; type: SearchType }) {
         </Link>
       ))}
     </nav>
+  );
+}
+
+async function BoxResults({ q }: { q: string }) {
+  let boxes;
+  try {
+    boxes = await searchBoxes(q);
+  } catch {
+    return <SearchError />;
+  }
+  if (boxes.length === 0) return <NoResults q={q} />;
+
+  return (
+    <ShowMore
+      className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3"
+      items={boxes.map((box) => (
+        <li key={box.id}>
+          <BoxCard box={box} />
+        </li>
+      ))}
+    />
   );
 }
 
@@ -102,9 +131,7 @@ async function ArtistResults({ q }: { q: string }) {
     <ShowMore
       className="divide-y divide-line"
       items={artists.map((artist) => {
-        const meta = [artistTypeLabel(artist.type), countryName(artist.country), artist.disambiguation]
-          .filter(Boolean)
-          .join(" · ");
+        const meta = artist.disambiguation;
         return (
           <li key={artist.mbid}>
             <Link

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { BoxSummary } from "@/lib/social/boxes";
 import { Cover } from "@/components/music/cover";
+import { HeartIcon } from "@/components/social/like-button";
 import { UserLink } from "@/components/social/user-link";
 
 /** A box preview: its first covers fanned out like records in a crate. */
@@ -33,25 +34,32 @@ export function BoxCard({ box, showAuthor = true }: { box: BoxSummary; showAutho
         >
           {box.title}
         </Link>
-        <p className="truncate text-xs text-muted">
-          {showAuthor && (
-            <>
-              by <UserLink user={box.author} className="text-foreground" /> ·{" "}
-            </>
-          )}
-          {box.albumCount} album{box.albumCount === 1 ? "" : "s"}
+        <p className="flex min-w-0 items-center gap-1 text-xs text-muted">
+          <span className="truncate">
+            {showAuthor && (
+              <>
+                by <UserLink user={box.author} className="text-foreground" /> ·{" "}
+              </>
+            )}
+            {box.albumCount} album{box.albumCount === 1 ? "" : "s"}
+          </span>
+          <span className="flex shrink-0 items-center gap-0.5" title={likesLabel(box.likeCount)}>
+            · <HeartIcon filled={box.likeCount > 0} className="size-3" />
+            <span className="tabular-nums">{box.likeCount}</span>
+            <span className="sr-only">{likesLabel(box.likeCount)}</span>
+          </span>
         </p>
       </div>
     </article>
   );
 }
 
-export function BoxGrid({ boxes }: { boxes: BoxSummary[]; }) {
+export function BoxGrid({ boxes, showAuthor = true }: { boxes: BoxSummary[]; showAuthor?: boolean }) {
   return (
     <ul className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3">
       {boxes.map((box) => (
         <li key={box.id}>
-          <BoxCard box={box} />
+          <BoxCard box={box} showAuthor={showAuthor} />
         </li>
       ))}
     </ul>
@@ -66,4 +74,8 @@ export function BoxIcon({ className = "size-4" }: { className?: string }) {
       <path d="M9.5 13.5h5" strokeLinecap="round" />
     </svg>
   );
+}
+
+export function likesLabel(count: number) {
+  return `${count} like${count === 1 ? "" : "s"}`;
 }

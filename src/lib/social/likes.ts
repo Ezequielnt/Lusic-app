@@ -4,9 +4,10 @@ import { db } from "@/db";
 import { album, albumLike, albumRating, review, reviewLike, track, trackLike, user } from "@/db/schema";
 import { coverArtUrl, type AlbumSummary } from "@/lib/music/catalog";
 import { likesAlbumSql } from "./like-sql";
-import { getAlbumCredits, type Activity, type ActivityAlbum } from "./profiles";
+import { getAlbumCredits, type ActivityAlbum } from "./profiles";
+import { selectReviewActivities, toReviewActivities, type ReviewActivity } from "./reviews";
 
-// Like counts are never shown: a like is a personal mark that shows up on your
+// Like counts are never shown (except on boxes): a like is a personal mark that shows up on your
 // own reviews and in your Likes log. Review likes still rank popular reviews.
 
 export type LikeState = {
@@ -149,48 +150,13 @@ export async function getUserLikedTracks(userId: string, limit = 100): Promise<L
 }
 
 /** Reviews a user liked, most recently liked first, as activity items by their authors. */
-export async function getUserLikedReviews(userId: string, limit = 30): Promise<Extract<Activity, { kind: "review" }>[]> {
-  const rows = await db
-    .select({
-      reviewId: review.id,
-      body: review.body,
-      at: review.createdAt,
-      score: albumRating.score,
-      authorLiked: likesAlbumSql(review.userId, review.albumId),
-      userId: user.id,
-      name: user.name,
-      username: user.username,
-      albumId: album.id,
-      mbid: album.mbid,
-      title: album.title,
-      firstReleaseDate: album.firstReleaseDate,
-      coverUrl: album.coverUrl,
-    })
-    .from(reviewLike)
-    .innerJoin(review, eq(review.id, reviewLike.reviewId))
-    .innerJoin(user, eq(user.id, review.userId))
-    .innerJoin(album, eq(album.id, review.albumId))
-    .leftJoin(albumRating, and(eq(albumRating.userId, review.userId), eq(albumRating.albumId, review.albumId)))
+export async function getUserLikedReviews(userId: string, limit = 30): Promise<ReviewActivity[]> {
+  const rows = await selectReviewActivities()
+    .innerJoin(reviewLike, eq(reviewLike.reviewId, review.id))
     .where(and(eq(reviewLike.userId, userId), isNotNull(review.body)))
     .orderBy(desc(reviewLike.createdAt))
     .limit(limit);
-  const credits = await getAlbumCredits([...new Set(rows.map((row) => row.albumId))]);
-  return rows.map((row) => ({
-    kind: "review" as const,
-    at: row.at,
-    user: { id: row.userId, name: row.name, username: row.username },
-    album: {
-      mbid: row.mbid,
-      title: row.title,
-      year: row.firstReleaseDate?.slice(0, 4) ?? null,
-      coverUrl: row.coverUrl ?? coverArtUrl(row.mbid),
-      artists: credits.get(row.albumId) ?? [],
-    },
-    score: row.score,
-    likedAlbum: row.authorLiked,
-    body: row.body,
-    reviewId: row.reviewId,
-  }));
+  return toReviewActivities(rows);
 }
 
 /** Which of `trackIds` the viewer likes. */

@@ -11,7 +11,7 @@ export function UserList({ users, empty }: { users: PublicUser[]; empty: string 
       {users.map((user) => {
         const content = (
           <>
-            <UserAvatar name={user.name} image={user.image} px={40} className="size-10 text-sm" />
+            <UserAvatar name={user.name} className="size-10 text-sm" />
             <div className="min-w-0">
               <p className="truncate font-medium">{user.name}</p>
               {user.username && <p className="truncate text-sm text-muted">@{user.username}</p>}
