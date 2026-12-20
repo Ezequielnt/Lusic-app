@@ -10,7 +10,20 @@ if (!connectionString) {
 
 // Reuse a single pool across hot reloads in development.
 const globalForDb = globalThis as unknown as { pgPool?: Pool };
-const pool = globalForDb.pgPool ?? new Pool({ connectionString });
+// Supabase's CA certificate (PEM), to encrypt and verify the connection in production.
+// Vercel env values may store line breaks as "\n".
+const ca = process.env.DATABASE_CA_CERT?.replace(/\\n/g, "\n");
+
+const pool =
+  globalForDb.pgPool ??
+  new Pool({
+    connectionString,
+    // Serverless instances share Supabase's pooler: keep few connections each and
+    // let idle ones go quickly.
+    max: process.env.NODE_ENV === "production" ? 5 : 10,
+    idleTimeoutMillis: 10_000,
+    ssl: ca ? { ca } : undefined,
+  });
 if (process.env.NODE_ENV !== "production") {
   globalForDb.pgPool = pool;
 }

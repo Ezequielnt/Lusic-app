@@ -9,6 +9,7 @@
     "lint": "eslint",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
+    "db:migrate:prod": "MIGRATE_TARGET=production drizzle-kit migrate",
     "db:studio": "drizzle-kit studio"
   },
   "dependencies": {

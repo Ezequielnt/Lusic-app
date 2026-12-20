@@ -39,3 +39,6 @@ Thumbs.db
 
 # Deployment
 .vercel
+
+# Database CA certificates (downloaded from Supabase)
+*.crt

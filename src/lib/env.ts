@@ -9,7 +9,11 @@ export function checkEnv() {
   const errors: string[] = [];
   const warnings: string[] = [];
 
-  if (!env.DATABASE_URL) errors.push("DATABASE_URL is not set.");
+  if (!env.DATABASE_URL) {
+    errors.push("DATABASE_URL is not set.");
+  } else if (production && !env.DATABASE_CA_CERT && !/@(localhost|127\.0\.0\.1|db)[:/]/.test(env.DATABASE_URL)) {
+    warnings.push("DATABASE_CA_CERT is not set: the database connection is not verified with Supabase's certificate.");
+  }
 
   if (!env.BETTER_AUTH_SECRET) {
     (production ? errors : warnings).push("BETTER_AUTH_SECRET is not set.");
