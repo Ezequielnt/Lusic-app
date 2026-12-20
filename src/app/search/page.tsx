@@ -3,16 +3,20 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { searchAlbums, searchArtists } from "@/lib/music/catalog";
 import { searchBoxes } from "@/lib/social/boxes";
+import { searchUsers } from "@/lib/social/profiles";
+import { getSession } from "@/lib/session";
 import { BoxCard } from "@/components/boxes/box-card";
 import { AlbumCard } from "@/components/music/album-card";
 import { ArtistImage } from "@/components/music/artist-image";
+import { FollowButton } from "@/components/social/follow-button";
+import { UserList } from "@/components/social/user-list";
 import { SearchForm } from "@/components/search-form";
 import { ShowMore } from "@/components/show-more";
 import { Alert } from "@/components/ui/alert";
 
 export const metadata: Metadata = { title: "Search" };
 
-type SearchType = "artists" | "albums" | "boxes";
+type SearchType = "artists" | "albums" | "boxes" | "people";
 
 export default function SearchPage({ searchParams }: PageProps<"/search">) {
   return (
@@ -30,8 +34,10 @@ export default function SearchPage({ searchParams }: PageProps<"/search">) {
                     <ArtistResults q={q} />
                   ) : type === "albums" ? (
                     <AlbumResults q={q} />
-                  ) : (
+                  ) : type === "boxes" ? (
                     <BoxResults q={q} />
+                  ) : (
+                    <PeopleResults q={q} />
                   )}
                 </Suspense>
               )}
@@ -46,7 +52,8 @@ export default function SearchPage({ searchParams }: PageProps<"/search">) {
 function parseParams(params: Record<string, string | string[] | undefined>) {
   const raw = Array.isArray(params.q) ? params.q[0] : params.q;
   const q = (raw ?? "").trim().slice(0, 100);
-  const type: SearchType = params.type === "albums" || params.type === "boxes" ? params.type : "artists";
+  const type: SearchType =
+    params.type === "albums" || params.type === "boxes" || params.type === "people" ? params.type : "artists";
   return { q, type };
 }
 
@@ -55,6 +62,7 @@ function SearchTabs({ q, type }: { q: string; type: SearchType }) {
     { value: "artists", label: "Artists" },
     { value: "albums", label: "Albums" },
     { value: "boxes", label: "Boxes" },
+    { value: "people", label: "People" },
   ];
   return (
     <nav className="flex gap-1 border-b border-line">
@@ -93,6 +101,30 @@ async function BoxResults({ q }: { q: string }) {
           <BoxCard box={box} />
         </li>
       ))}
+    />
+  );
+}
+
+async function PeopleResults({ q }: { q: string }) {
+  const session = await getSession();
+  const viewerId = session?.user.id;
+  let people;
+  try {
+    people = await searchUsers(q, viewerId);
+  } catch {
+    return <Alert>Search is not available right now. Please try again in a moment.</Alert>;
+  }
+  if (people.length === 0) return <NoResults q={q} />;
+
+  return (
+    <UserList
+      users={people}
+      empty=""
+      action={
+        viewerId
+          ? (person) => <FollowButton userId={person.id} initialFollowing={person.viewerFollows} />
+          : undefined
+      }
     />
   );
 }
@@ -160,7 +192,7 @@ function SearchError() {
 }
 
 function ResultsSkeleton({ type }: { type: SearchType }) {
-  if (type === "artists") {
+  if (type === "artists" || type === "people") {
     return (
       <div className="flex flex-col gap-4" aria-busy="true" aria-label="Loading results">
         {Array.from({ length: 6 }, (_, i) => (

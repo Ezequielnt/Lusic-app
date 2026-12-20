@@ -21,21 +21,21 @@ export function SearchForm({
   autoFocus = false,
 }: {
   defaultValue?: string;
-  type?: "albums" | "artists" | "boxes";
+  type?: "albums" | "artists" | "boxes" | "people";
   autoFocus?: boolean;
 }) {
   return (
     <Form action="/search" role="search" className="flex w-full gap-2">
       <input type="hidden" name="type" value={type} />
       <label htmlFor="q" className="sr-only">
-        Search artists and albums
+        Search artists, albums, boxes and people
       </label>
       <input
         id="q"
         name="q"
         type="search"
         defaultValue={defaultValue}
-        placeholder="Search artists or albums…"
+        placeholder={type === "people" ? "Search people by name or @username…" : "Search artists, albums or people…"}
         autoFocus={autoFocus}
         onInput={submitOnSuggestion}
         required

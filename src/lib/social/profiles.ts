@@ -102,6 +102,44 @@ export async function getFollowing(userId: string, limit = 100): Promise<PublicU
     .limit(limit);
 }
 
+export type UserSearchResult = PublicUser & { followers: number; viewerFollows: boolean };
+
+/**
+ * People whose username or display name contains `q` (a leading "@" is ignored).
+ * Exact username first, then username/name prefixes, then the most followed.
+ * Pass `viewerId` to know whom the viewer already follows; the viewer is left out.
+ */
+export async function searchUsers(q: string, viewerId?: string, limit = 50): Promise<UserSearchResult[]> {
+  const term = q.replace(/^@+/, "").trim().toLowerCase();
+  if (term.length < 2) return [];
+  const escaped = term.replace(/[\\%_]/g, (c) => `\\${c}`);
+  const contains = `%${escaped}%`;
+  const prefix = `${escaped}%`;
+
+  const followers = sql<number>`(select count(*)::int from ${follow} where ${follow.followingId} = ${user.id})`;
+  const viewerFollows = viewerId
+    ? sql<boolean>`exists (select 1 from ${follow} where ${follow.followerId} = ${viewerId} and ${follow.followingId} = ${user.id})`
+    : sql<boolean>`false`;
+
+  return db
+    .select({ ...publicUserColumns, followers, viewerFollows })
+    .from(user)
+    .where(
+      and(
+        sql`${user.username} is not null`,
+        sql`(${user.username} ilike ${contains} or ${user.name} ilike ${contains})`,
+        viewerId ? sql`${user.id} <> ${viewerId}` : undefined,
+      ),
+    )
+    .orderBy(
+      desc(sql`${user.username} = ${term}`),
+      desc(sql`${user.username} ilike ${prefix} or ${user.name} ilike ${prefix}`),
+      desc(followers),
+      asc(user.username),
+    )
+    .limit(limit);
+}
+
 // ---------- Activity ----------
 
 /** Artist credits for a set of albums, keyed by album id. */

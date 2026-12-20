@@ -36,9 +36,17 @@ async function Timeline() {
 
   return (
     <p className="rounded-xl border border-line p-4 text-sm text-muted">
-      {following === 0
-        ? "You're not following anyone yet. Follow people from their profile to see what they're up to here."
-        : "The people you follow haven't done anything yet."}{" "}
+      {following === 0 ? (
+        <>
+          You&apos;re not following anyone yet.{" "}
+          <Link href="/search?type=people" className="font-medium text-foreground underline underline-offset-4">
+            Find people
+          </Link>{" "}
+          to see what they&apos;re up to here.
+        </>
+      ) : (
+        "The people you follow haven't done anything yet."
+      )}{" "}
       Meanwhile, see what&apos;s trending in the{" "}
       <Link href="/feed" className="font-medium text-foreground underline underline-offset-4">
         feed
