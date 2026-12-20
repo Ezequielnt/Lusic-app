@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { cache } from "react";
 import { db } from "@/db";
 import { album, topTrack, track, trackRating } from "@/db/schema";
@@ -170,6 +170,52 @@ export async function getUserTopTracks(userId: string, albumId: string): Promise
     .innerJoin(track, eq(track.id, topTrack.trackId))
     .where(and(eq(topTrack.userId, userId), eq(topTrack.albumId, albumId)))
     .orderBy(asc(topTrack.position));
+}
+
+/** Each user's top 3 songs of an album, as titles best first, for the given users. */
+export async function getTopTrackPicks(albumId: string, userIds: string[]): Promise<Map<string, string[]>> {
+  const picks = new Map<string, string[]>();
+  if (userIds.length === 0) return picks;
+  const rows = await db
+    .select({ userId: topTrack.userId, title: track.title })
+    .from(topTrack)
+    .innerJoin(track, eq(track.id, topTrack.trackId))
+    .where(and(eq(topTrack.albumId, albumId), inArray(topTrack.userId, [...new Set(userIds)])))
+    .orderBy(asc(topTrack.position));
+  for (const row of rows) {
+    const list = picks.get(row.userId) ?? [];
+    list.push(row.title);
+    picks.set(row.userId, list);
+  }
+  return picks;
+}
+
+/** Fewest listeners with a top 3 before an album shows its fan favorites. */
+export const FAN_FAVORITES_MIN_FANS = 2;
+
+export type FanFavorites = { fans: number; songs: { trackId: string; title: string }[] };
+
+/**
+ * The album's most loved songs from everyone's top 3: a #1 pick is worth 3 points,
+ * #2 two and #3 one. Ties go to the song picked by more people, then album order.
+ */
+export async function getFanFavorites(albumId: string, limit = 3): Promise<FanFavorites> {
+  const points = sql<number>`sum(4 - ${topTrack.position})::int`;
+  const [songs, [fans]] = await Promise.all([
+    db
+      .select({ trackId: track.id, title: track.title })
+      .from(topTrack)
+      .innerJoin(track, eq(track.id, topTrack.trackId))
+      .where(eq(topTrack.albumId, albumId))
+      .groupBy(track.id)
+      .orderBy(desc(points), desc(sql`count(*)`), asc(track.position))
+      .limit(limit),
+    db
+      .select({ count: sql<number>`count(distinct ${topTrack.userId})::int` })
+      .from(topTrack)
+      .where(eq(topTrack.albumId, albumId)),
+  ]);
+  return { fans: fans?.count ?? 0, songs };
 }
 
 export function formatLength(ms: number | null) {

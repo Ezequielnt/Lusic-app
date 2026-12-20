@@ -14,7 +14,11 @@ const notSignedIn: ActionResult = { ok: false, error: "You need to sign in first
 const invalidInput: ActionResult = { ok: false, error: "Invalid request." };
 const failed: ActionResult = { ok: false, error: "Something went wrong. Please try again." };
 
-type Change = { add: string } | { remove: string } | { move: string; by: -1 | 1 };
+type Change =
+  | { add: string }
+  | { remove: string }
+  | { move: string; by: -1 | 1 }
+  | { replace: string; with: string };
 
 /**
  * Applies one change to the user's Big 3 and stores the result as positions 1..n.
@@ -26,8 +30,10 @@ async function updateBig3(change: Change): Promise<ActionResult> {
   if (!userId) return notSignedIn;
   if (!(await consumeLimit("favorites", userId))) return { ok: false, error: TOO_FAST };
 
-  const albumId = "add" in change ? change.add : "remove" in change ? change.remove : change.move;
+  const albumId =
+    "add" in change ? change.add : "remove" in change ? change.remove : "move" in change ? change.move : change.replace;
   if (typeof albumId !== "string" || !UUID_PATTERN.test(albumId)) return invalidInput;
+  if ("replace" in change && (typeof change.with !== "string" || !UUID_PATTERN.test(change.with))) return invalidInput;
   if ("by" in change && change.by !== -1 && change.by !== 1) return invalidInput;
 
   try {
@@ -52,6 +58,13 @@ async function updateBig3(change: Change): Promise<ActionResult> {
       } else if ("remove" in change) {
         if (index === -1) return null;
         ids.splice(index, 1);
+      } else if ("replace" in change) {
+        // The new album takes the replaced album's place.
+        if (index === -1) return { ok: false, error: "That album is no longer in your Big 3." } as const;
+        if (ids.includes(change.with)) return null; // already there
+        const exists = await tx.query.album.findFirst({ where: eq(album.id, change.with), columns: { id: true } });
+        if (!exists) return invalidInput;
+        ids[index] = change.with;
       } else {
         const target = index + change.by;
         if (index === -1 || target < 0 || target >= ids.length) return null;
@@ -78,6 +91,11 @@ export async function addToBig3(albumId: string) {
 
 export async function removeFromBig3(albumId: string) {
   return updateBig3({ remove: albumId });
+}
+
+/** Puts `albumId` in the place of `replacedId`, which leaves the Big 3. */
+export async function replaceInBig3(replacedId: string, albumId: string) {
+  return updateBig3({ replace: replacedId, with: albumId });
 }
 
 /** Moves an album one place left (-1) or right (1). */

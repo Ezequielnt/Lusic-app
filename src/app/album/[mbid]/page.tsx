@@ -27,13 +27,18 @@ import {
 } from "@/lib/music/ratings";
 import {
   countAlbumTracks,
+  FAN_FAVORITES_MIN_FANS,
   getAlbumTrackRatings,
   getAlbumTracks,
+  getFanFavorites,
   getUserTopTracks,
   getUserTrackRatings,
 } from "@/lib/music/tracks";
 import { TopTracksCard } from "@/components/ratings/top-tracks";
+import { FanFavoritesCard } from "@/components/ratings/top-picks";
 import { getSession } from "@/lib/session";
+import { getUserAlbumListens } from "@/lib/social/diary";
+import { ListenLog } from "@/components/diary/listen-log";
 import { BIG3_SIZE, getBig3 } from "@/lib/social/favorites";
 import { getLikedTrackIds, isAlbumLiked } from "@/lib/social/likes";
 import { LikeButton } from "@/components/social/like-button";
@@ -110,7 +115,7 @@ async function AlbumCommunity({ albumId, mbid }: { albumId: string; mbid: string
   const session = await getSession();
   const userId = session?.user.id;
 
-  const [stats, reviews, myScore, myReview, trackRatings, myTrackScores, trackCount, myBig3, boxChoices, boxes, likedAlbum] = await Promise.all([
+  const [stats, reviews, myScore, myReview, trackRatings, myTrackScores, trackCount, myBig3, boxChoices, boxes, likedAlbum, fanFavorites, myListens] = await Promise.all([
     getAlbumRatingStats(albumId),
     getAlbumReviews(albumId, userId ?? null),
     userId ? getUserAlbumRating(userId, albumId) : null,
@@ -122,6 +127,8 @@ async function AlbumCommunity({ albumId, mbid }: { albumId: string; mbid: string
     userId ? getBoxChoices(userId, albumId) : [],
     getBoxesWithAlbum(albumId),
     isAlbumLiked(albumId, userId ?? null),
+    getFanFavorites(albumId),
+    userId ? getUserAlbumListens(userId, albumId) : [],
   ]);
 
   const myScores = myTrackScores ? [...myTrackScores.values()] : [];
@@ -156,10 +163,12 @@ async function AlbumCommunity({ albumId, mbid }: { albumId: string; mbid: string
                 review={myReview}
                 hasRating={myScore !== null}
               />
+              <ListenLog albumId={albumId} listens={myListens} />
               <Big3Button
                 albumId={albumId}
                 inBig3={myBig3.some((favorite) => favorite.albumId === albumId)}
                 full={myBig3.length >= BIG3_SIZE}
+                picks={myBig3.map(({ albumId, title, coverUrl }) => ({ albumId, title, coverUrl }))}
               />
               <AddToBox albumMbid={mbid} choices={boxChoices} />
             </>
@@ -183,6 +192,9 @@ async function AlbumCommunity({ albumId, mbid }: { albumId: string; mbid: string
             </p>
           )}
         </section>
+        {fanFavorites.fans >= FAN_FAVORITES_MIN_FANS && fanFavorites.songs.length > 0 && (
+          <FanFavoritesCard favorites={fanFavorites} />
+        )}
       </aside>
 
       <div className="flex flex-col gap-10 md:order-1">

@@ -92,6 +92,20 @@
       "when": 1797798234329,
       "tag": "0012_rate_limit",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797798988246,
+      "tag": "0013_notifications_seen",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797799122835,
+      "tag": "0014_listening_diary",
+      "breakpoints": true
     }
   ]
 }

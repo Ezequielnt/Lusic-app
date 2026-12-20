@@ -77,10 +77,12 @@ export function selectReviewActivities() {
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** One review by id, or null. `edited` is true when it was changed after posting. */
-export async function getReview(id: string): Promise<(ReviewActivity & { edited: boolean }) | null> {
+export async function getReview(
+  id: string,
+): Promise<(ReviewActivity & { albumId: string; edited: boolean }) | null> {
   if (!UUID_PATTERN.test(id)) return null;
   const rows = await selectReviewActivities().where(eq(review.id, id)).limit(1);
   if (rows.length === 0) return null;
   const [item] = await toReviewActivities(rows);
-  return { ...item, edited: rows[0].updatedAt.getTime() - rows[0].at.getTime() > 60_000 };
+  return { ...item, albumId: rows[0].albumId, edited: rows[0].updatedAt.getTime() - rows[0].at.getTime() > 60_000 };
 }

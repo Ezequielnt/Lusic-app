@@ -4,6 +4,7 @@ import { LikeButton, LikedMark } from "@/components/social/like-button";
 import { UserAvatar } from "@/components/social/user-avatar";
 import { UserLink } from "@/components/social/user-link";
 import { Stars } from "./stars";
+import { TopPicksLine } from "./top-picks";
 
 const dateFormat = new Intl.DateTimeFormat("en", { dateStyle: "medium" });
 const EDIT_GRACE_MS = 60_000;
@@ -29,6 +30,7 @@ export function ReviewList({ reviews, signInHref }: { reviews: ReviewWithAuthor[
             {review.body && (
               <p className="whitespace-pre-line break-words leading-relaxed text-foreground">{review.body}</p>
             )}
+            <TopPicksLine titles={review.topPicks} />
             <div className="flex items-center gap-4">
               <Link href={`/review/${review.id}`} className="text-xs text-muted underline-offset-4 hover:text-foreground hover:underline">
                 <time dateTime={review.createdAt.toISOString()}>{dateFormat.format(review.createdAt)}</time>

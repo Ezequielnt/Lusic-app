@@ -24,6 +24,7 @@ export const ACTION_LIMITS = {
   comment: { max: 5, windowSeconds: 60 },
   musicSearch: { max: 30, windowSeconds: 60 },
   deleteAccount: { max: 5, windowSeconds: 900 },
+  diary: { max: 30, windowSeconds: 60 },
 } as const satisfies Record<string, Rule>;
 
 export type ActionLimit = keyof typeof ACTION_LIMITS;

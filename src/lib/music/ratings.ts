@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { albumRating, artistRating, review, user } from "@/db/schema";
 import { likesAlbumSql } from "@/lib/social/like-sql";
 import { getReviewLikeStates, type LikeState } from "@/lib/social/likes";
+import { getTopTrackPicks } from "./tracks";
 
 // Scores are integers from 1 to 10 (half stars): 7 = 3.5 stars.
 
@@ -107,6 +108,8 @@ export type ReviewWithAuthor = {
   authorLikedAlbum: boolean;
   /** The viewer's like on the review; null for rating-only reviews, which can't be liked. */
   likes: LikeState | null;
+  /** The author's top 3 songs of the album, best first (may be empty). */
+  topPicks: string[];
 };
 
 /** Most recent reviews of an album, with the author's rating of it and likes as seen by `viewerId`. */
@@ -133,13 +136,14 @@ export async function getAlbumReviews(albumId: string, viewerId: string | null, 
     .orderBy(desc(review.createdAt))
     .limit(limit);
 
-  const likes = await getReviewLikeStates(
-    new Map(rows.filter((row) => row.body).map((row) => [row.id, row.authorId])),
-    viewerId,
-  );
+  const [likes, picks] = await Promise.all([
+    getReviewLikeStates(new Map(rows.filter((row) => row.body).map((row) => [row.id, row.authorId])), viewerId),
+    getTopTrackPicks(albumId, rows.map((row) => row.authorId)),
+  ]);
   return rows.map(({ authorId, authorName, authorUsername, ...rest }) => ({
     ...rest,
     author: { id: authorId, name: authorName, username: authorUsername },
     likes: likes.get(rest.id) ?? null,
+    topPicks: picks.get(authorId) ?? [],
   }));
 }

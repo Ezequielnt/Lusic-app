@@ -9,6 +9,7 @@
  *   npx tsx --env-file=.env scripts/seed-friends.ts --big3                   # fill their Big 3s
  *   npx tsx --env-file=.env scripts/seed-friends.ts --boxes                  # give them a few boxes
  *   npx tsx --env-file=.env scripts/seed-friends.ts --likes                  # like reviews, albums and songs
+ *   npx tsx --env-file=.env scripts/seed-friends.ts --top3                   # pick top 3 songs from their track ratings
  *
  * --tracks makes the test accounts rate the songs of albums they rated, close to their
  * album score. Only albums whose tracklist is already stored count (open them once).
@@ -127,11 +128,12 @@ async function main() {
   const big3 = args.includes("--big3");
   const boxes = args.includes("--boxes");
   const likes = args.includes("--likes");
+  const top3 = args.includes("--top3");
   const targetUsername = args.find((arg) => !arg.startsWith("--"));
 
   if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is not set (run with --env-file=.env).");
   if (process.env.NODE_ENV === "production") throw new Error("Refusing to seed in production.");
-  if (!remove && !tracks && !big3 && !boxes && !likes && !targetUsername) throw new Error("Usage: seed-friends.ts <your-username> [--reset] | --remove");
+  if (!remove && !tracks && !big3 && !boxes && !likes && !top3 && !targetUsername) throw new Error("Usage: seed-friends.ts <your-username> [--reset] | --remove");
 
   const client = new pg.Client({ connectionString: process.env.DATABASE_URL });
   await client.connect();
@@ -173,6 +175,28 @@ async function main() {
         [`%@${TEST_DOMAIN}`],
       );
       console.log(`Added ${rowCount} review likes, ${albums.rowCount} album likes and ${tracks.rowCount} song likes.`);
+      return;
+    }
+
+    if (top3) {
+      // Each test account's three best-rated songs of an album (random tie-breaks) become
+      // its top 3 there, for about 70% of the albums whose songs it rated (run --tracks first).
+      const { rowCount } = await client.query(
+        `insert into top_track (user_id, album_id, track_id, position)
+         select user_id, album_id, track_id, pos from (
+           select tr.user_id, t.album_id, t.id as track_id,
+                  row_number() over (partition by tr.user_id, t.album_id order by tr.score desc, random()) as pos,
+                  hashtext(tr.user_id || t.album_id::text) % 10 as bucket
+           from track_rating tr
+           join track t on t.id = tr.track_id
+           join "user" u on u.id = tr.user_id and u.email like $1
+         ) ranked
+         where pos <= 3 and abs(bucket) < 7
+           and not exists (select 1 from top_track x where x.user_id = ranked.user_id and x.album_id = ranked.album_id)
+         on conflict do nothing`,
+        [`%@${TEST_DOMAIN}`],
+      );
+      console.log(`Added ${rowCount} top 3 picks.`);
       return;
     }
 

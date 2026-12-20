@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import {
   boolean,
   check,
+  date,
   integer,
   index,
   pgTable,
@@ -299,5 +300,31 @@ export const boxComment = pgTable(
     index("box_comment_box_id_created_at_idx").on(t.boxId, t.createdAt),
     index("box_comment_user_id_created_at_idx").on(t.userId, t.createdAt),
     check("box_comment_body_length", sql`length(trim(${t.body})) between 1 and 1000`),
+  ],
+).enableRLS();
+
+// Listening diary: each row is one listen of an album on a day, like a Letterboxd
+// diary entry. Several listens of the same album are allowed (relistens). The
+// score is the user's album rating when the listen was logged, kept as it was.
+export const listen = pgTable(
+  "listen",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    albumId: uuid("album_id")
+      .notNull()
+      .references(() => album.id, { onDelete: "cascade" }),
+    listenedOn: date("listened_on", { mode: "string" }).notNull(),
+    score: smallint("score"),
+    note: text("note"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("listen_user_id_listened_on_idx").on(t.userId, t.listenedOn, t.createdAt),
+    index("listen_album_id_idx").on(t.albumId),
+    check("listen_score_range", sql`${t.score} between 1 and 10`),
+    check("listen_note_length", sql`length(${t.note}) <= 500`),
   ],
 ).enableRLS();

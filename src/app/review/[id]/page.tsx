@@ -4,10 +4,12 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { getSession } from "@/lib/session";
 import { getReviewLikeStates } from "@/lib/social/likes";
+import { getTopTrackPicks } from "@/lib/music/tracks";
 import { getReview } from "@/lib/social/reviews";
 import { ArtistCredit } from "@/components/music/artist-credit";
 import { Cover } from "@/components/music/cover";
 import { Stars } from "@/components/ratings/stars";
+import { TopPicksLine } from "@/components/ratings/top-picks";
 import { LikeButton, LikedMark } from "@/components/social/like-button";
 import { UserAvatar } from "@/components/social/user-avatar";
 import { UserLink } from "@/components/social/user-link";
@@ -41,9 +43,11 @@ async function ReviewView({ id }: { id: string }) {
   if (!review) notFound();
   const viewerId = session?.user.id ?? null;
   const isAuthor = viewerId === review.user.id;
-  const likes = review.body
-    ? (await getReviewLikeStates(new Map([[review.reviewId, review.user.id]]), viewerId)).get(review.reviewId)
-    : undefined;
+  const [likeStates, picks] = await Promise.all([
+    review.body ? getReviewLikeStates(new Map([[review.reviewId, review.user.id]]), viewerId) : null,
+    getTopTrackPicks(review.albumId, [review.user.id]),
+  ]);
+  const likes = likeStates?.get(review.reviewId);
   const albumHref = `/album/${review.album.mbid}`;
 
   return (
@@ -78,6 +82,8 @@ async function ReviewView({ id }: { id: string }) {
       ) : (
         <p className="text-muted">Rated without a written review.</p>
       )}
+
+      <TopPicksLine titles={picks.get(review.user.id) ?? []} />
 
       <footer className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line pt-4 text-sm text-muted">
         <time dateTime={review.at.toISOString()}>

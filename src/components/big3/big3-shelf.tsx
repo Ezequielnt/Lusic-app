@@ -3,6 +3,7 @@ import type { FavoriteAlbum } from "@/lib/social/favorites";
 import { BIG3_SIZE } from "@/lib/social/favorites";
 import { ArtistCredit } from "@/components/music/artist-credit";
 import { Cover } from "@/components/music/cover";
+import { RemoveFromBig3 } from "./remove-from-big3";
 
 /** A profile's Big 3: three favorite albums, numbered. */
 export function Big3Shelf({ albums, isSelf, name }: { albums: FavoriteAlbum[]; isSelf: boolean; name: string }) {
@@ -24,20 +25,24 @@ export function Big3Shelf({ albums, isSelf, name }: { albums: FavoriteAlbum[]; i
       <ol className="grid grid-cols-3 gap-3 sm:gap-4">
         {albums.map((album) => (
           <li key={album.albumId} className="group flex min-w-0 flex-col gap-2">
-            <Link href={`/album/${album.mbid}`} className="relative block">
-              <Cover
-                src={album.coverUrl}
-                alt={`Cover of ${album.title}`}
-                size={250}
-                className="shadow-sm transition group-hover:opacity-90"
-              />
-              <span
-                className="absolute top-1.5 left-1.5 flex size-6 items-center justify-center rounded-full bg-background/85 font-display text-xs font-bold tabular-nums shadow-sm backdrop-blur"
-                aria-hidden="true"
-              >
-                {album.position}
-              </span>
-            </Link>
+            <div className="relative">
+              <Link href={`/album/${album.mbid}`} className="relative block">
+                <Cover
+                  src={album.coverUrl}
+                  alt={`Cover of ${album.title}`}
+                  size={250}
+                  className="shadow-sm transition group-hover:opacity-90"
+                />
+                <span
+                  className="absolute top-1.5 left-1.5 flex size-6 items-center justify-center rounded-full bg-background/85 font-display text-xs font-bold tabular-nums shadow-sm backdrop-blur"
+                  aria-hidden="true"
+                >
+                  {album.position}
+                </span>
+              </Link>
+              {/* Outside the link, so removing doesn't open the album. */}
+              {isSelf && <RemoveFromBig3 albumId={album.albumId} title={album.title} />}
+            </div>
             <div className="min-w-0">
               <Link
                 href={`/album/${album.mbid}`}

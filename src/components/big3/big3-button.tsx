@@ -2,11 +2,26 @@
 
 import Link from "next/link";
 import { useState, useTransition } from "react";
-import { addToBig3, removeFromBig3 } from "@/lib/actions/favorites";
+import { addToBig3, removeFromBig3, replaceInBig3 } from "@/lib/actions/favorites";
+import { Cover } from "@/components/music/cover";
+
+export type Big3Pick = { albumId: string; title: string; coverUrl: string };
 
 /** Album page toggle for the user's Big 3. */
-export function Big3Button({ albumId, inBig3, full }: { albumId: string; inBig3: boolean; full: boolean }) {
+export function Big3Button({
+  albumId,
+  inBig3,
+  full,
+  picks,
+}: {
+  albumId: string;
+  inBig3: boolean;
+  full: boolean;
+  /** The current Big 3, best first, offered as places to swap into when it is full. */
+  picks: Big3Pick[];
+}) {
   const [error, setError] = useState<string | null>(null);
+  const [choosing, setChoosing] = useState(false);
   const [pending, startTransition] = useTransition();
 
   function toggle() {
@@ -17,14 +32,76 @@ export function Big3Button({ albumId, inBig3, full }: { albumId: string; inBig3:
     });
   }
 
+  function replace(replacedId: string) {
+    setError(null);
+    startTransition(async () => {
+      const result = await replaceInBig3(replacedId, albumId);
+      if (result.ok) setChoosing(false);
+      else setError(result.error);
+    });
+  }
+
   if (full && !inBig3) {
+    if (!choosing) {
+      return (
+        <div className="flex flex-col gap-1">
+          <button
+            type="button"
+            onClick={() => setChoosing(true)}
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-line-strong text-sm font-medium transition hover:bg-surface"
+          >
+            <TrophyIcon />
+            Swap into your Big 3
+          </button>
+          <p className="text-xs text-muted">
+            Your Big 3 is full.{" "}
+            <Link href="/settings/profile#big3" className="font-medium text-accent underline-offset-4 hover:underline">
+              Manage it
+            </Link>
+          </p>
+        </div>
+      );
+    }
     return (
-      <p className="text-xs text-muted">
-        Your Big 3 is full.{" "}
-        <Link href="/settings/profile#big3" className="font-medium text-accent underline-offset-4 hover:underline">
-          Manage it
-        </Link>
-      </p>
+      <div className="flex flex-col gap-2 rounded-lg border border-line p-3">
+        <p className="text-sm font-medium">Which one should this album replace?</p>
+        <ol className="flex flex-col gap-1">
+          {picks.map((pick, i) => (
+            <li key={pick.albumId}>
+              <button
+                type="button"
+                onClick={() => replace(pick.albumId)}
+                disabled={pending}
+                aria-label={`Replace number ${i + 1}, ${pick.title}`}
+                className="flex w-full items-center gap-2 rounded-lg p-1.5 text-left text-sm hover:bg-surface disabled:opacity-50"
+              >
+                <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-accent text-[10px] font-bold text-on-accent tabular-nums">
+                  {i + 1}
+                </span>
+                <span className="w-9 shrink-0">
+                  <Cover src={pick.coverUrl} alt="" size={250} />
+                </span>
+                <span className="min-w-0 flex-1 truncate" title={pick.title}>
+                  {pick.title}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ol>
+        <button
+          type="button"
+          onClick={() => setChoosing(false)}
+          disabled={pending}
+          className="self-end rounded-lg px-3 py-1.5 text-sm text-muted hover:bg-surface hover:text-foreground"
+        >
+          {pending ? "Saving…" : "Cancel"}
+        </button>
+        {error && (
+          <p role="alert" className="text-xs text-red-600 dark:text-red-400">
+            {error}
+          </p>
+        )}
+      </div>
     );
   }
 

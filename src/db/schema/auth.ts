@@ -12,6 +12,8 @@ export const user = pgTable("user", {
   // Lusic profile fields
   username: text("username").unique(),
   bio: text("bio"),
+  // Notifications newer than this are unread; null means none were ever opened.
+  notificationsSeenAt: timestamp("notifications_seen_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true })
     .notNull()
