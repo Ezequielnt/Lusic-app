@@ -1,4 +1,5 @@
 import "server-only";
+import { attachDatabasePool } from "@vercel/functions";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import * as schema from "./schema";
@@ -27,6 +28,9 @@ const pool =
 if (process.env.NODE_ENV !== "production") {
   globalForDb.pgPool = pool;
 }
+// On Vercel, closes idle connections before a suspended instance would keep them
+// open forever (and fill Supabase's pooler). Does nothing anywhere else.
+attachDatabasePool(pool);
 
 export const db = drizzle({ client: pool, schema });
 export { schema };
