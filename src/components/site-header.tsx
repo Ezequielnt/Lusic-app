@@ -5,6 +5,7 @@ import { countUnreadNotifications } from "@/lib/social/notifications";
 import { UserAvatar } from "@/components/social/user-avatar";
 import { BackButton } from "@/components/back-button";
 import { LogoMark } from "@/components/logo";
+import { NotificationBellLink } from "@/components/notification-bell-link";
 
 export function SiteHeader() {
   return (
@@ -94,24 +95,5 @@ async function NotificationBell() {
   const session = await getSession();
   if (!session) return null;
   const unread = await countUnreadNotifications(session.user.id);
-  const label = unread > 0 ? `Notifications (${unread >= 10 ? "9+" : unread} new)` : "Notifications";
-
-  return (
-    <Link
-      href="/notifications"
-      aria-label={label}
-      title={label}
-      className="relative flex size-9 items-center justify-center rounded-lg text-muted hover:bg-surface hover:text-foreground"
-    >
-      <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
-        <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
-      </svg>
-      {unread > 0 && (
-        <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-bold leading-none text-on-accent tabular-nums">
-          {unread >= 10 ? "9+" : unread}
-        </span>
-      )}
-    </Link>
-  );
+  return <NotificationBellLink initialUnread={unread} />;
 }
