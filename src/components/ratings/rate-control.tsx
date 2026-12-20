@@ -84,9 +84,10 @@ export function RateControl({
     </div>
   );
 
+  // On phones the compact control keeps away from the screen edge, so the last record is easy to tap.
   if (compact) {
     return (
-      <div className="flex flex-col items-end">
+      <div className="mr-3 flex flex-col items-end sm:mr-0">
         {stars}
         {error && (
           <p role="alert" className="text-xs text-red-600 dark:text-red-400">
