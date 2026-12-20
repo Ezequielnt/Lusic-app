@@ -27,13 +27,18 @@ export function checkEnv() {
     warnings.push("BETTER_AUTH_URL does not use https.");
   }
 
-  if (env.REQUIRE_EMAIL_VERIFICATION === "true" && !env.RESEND_API_KEY) {
-    errors.push("REQUIRE_EMAIL_VERIFICATION is on but RESEND_API_KEY is not set, so nobody could verify.");
+  const smtp = Boolean(env.SMTP_USER && env.SMTP_PASSWORD);
+  const canEmail = smtp || Boolean(env.RESEND_API_KEY);
+  if (Boolean(env.SMTP_USER) !== Boolean(env.SMTP_PASSWORD)) {
+    warnings.push("Set both SMTP_USER and SMTP_PASSWORD to send email over SMTP.");
   }
-  if (production && !env.RESEND_API_KEY) {
-    warnings.push("RESEND_API_KEY is not set: emails (password resets) are only printed to the logs.");
+  if (env.REQUIRE_EMAIL_VERIFICATION === "true" && !canEmail) {
+    errors.push("REQUIRE_EMAIL_VERIFICATION is on but no email provider is set (SMTP or Resend), so nobody could verify.");
   }
-  if (env.RESEND_API_KEY && !env.EMAIL_FROM) {
+  if (production && !canEmail) {
+    warnings.push("No email provider is set (SMTP or Resend): emails (password resets) are only printed to the logs.");
+  }
+  if (!smtp && env.RESEND_API_KEY && !env.EMAIL_FROM) {
     warnings.push("EMAIL_FROM is not set: using Resend's test sender, which only delivers to your own address.");
   }
 

@@ -4,7 +4,7 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
 import { username } from "better-auth/plugins/username";
 import { db, schema } from "@/db";
-import { sendEmail } from "./email";
+import { queueEmail } from "./email";
 
 // Email verification is off until a real email provider is set up (see .env.example).
 const requireEmailVerification = process.env.REQUIRE_EMAIL_VERIFICATION === "true";
@@ -36,7 +36,7 @@ export const auth = betterAuth({
     revokeSessionsOnPasswordReset: true,
     sendResetPassword: async ({ user, url }) => {
       // Not awaited, so response times don't reveal whether an account exists.
-      void sendEmail({
+      queueEmail({
         to: user.email,
         subject: "Reset your Lusic password",
         text: `Hi ${user.name},\n\nOpen this link to choose a new password:\n${url}\n\nIf you didn't request this, you can ignore this email.`,
@@ -49,7 +49,7 @@ export const auth = betterAuth({
     sendOnSignIn: requireEmailVerification,
     autoSignInAfterVerification: true,
     sendVerificationEmail: async ({ user, url }) => {
-      void sendEmail({
+      queueEmail({
         to: user.email,
         subject: "Verify your Lusic email",
         text: `Hi ${user.name},\n\nWelcome to Lusic! Open this link to verify your email:\n${url}`,
