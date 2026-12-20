@@ -42,7 +42,7 @@ export function Tracklist({
                 Disc {t.disc}
               </p>
             )}
-            <div className="flex items-center gap-3 border-b border-line py-2.5 last:border-b-0">
+            <div className="flex items-center gap-2 border-b border-line py-2.5 last:border-b-0 sm:gap-3">
               <span className="w-6 shrink-0 text-right text-sm text-muted tabular-nums">{t.number}</span>
               <div className="flex min-w-0 flex-1 flex-col">
                 <span className="truncate font-medium" title={t.title}>

@@ -135,7 +135,7 @@ async function AlbumCommunity({ albumId, mbid }: { albumId: string; mbid: string
   const myTrackAverage = myScores.length > 0 ? myScores.reduce((a, b) => a + b, 0) / myScores.length : null;
 
   return (
-    <div className="grid gap-10 md:grid-cols-[1fr_18rem]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-10 md:grid-cols-[minmax(0,1fr)_18rem]">
       <aside className="flex flex-col gap-6 md:order-2">
         <section className="flex flex-col gap-3 rounded-xl border border-line p-4">
           <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">Your rating</h2>
@@ -295,7 +295,7 @@ function DescriptionSkeleton() {
 
 function CommunitySkeleton() {
   return (
-    <div className="grid gap-10 md:grid-cols-[1fr_18rem]" aria-busy="true" aria-label="Loading ratings">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-10 md:grid-cols-[minmax(0,1fr)_18rem]" aria-busy="true" aria-label="Loading ratings">
       <div className="h-32 animate-pulse rounded-xl bg-surface md:order-2" />
       <div className="h-32 animate-pulse rounded-xl bg-surface md:order-1" />
     </div>
