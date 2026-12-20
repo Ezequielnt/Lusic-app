@@ -7,6 +7,7 @@ import { follow, user } from "@/db/schema";
 import { PROFILE_LIMITS, USERNAME_PATTERN } from "@/lib/social/limits";
 import { getSession } from "@/lib/session";
 import type { ActionResult } from "./ratings";
+import { consumeLimit, TOO_FAST } from "@/lib/rate-limit";
 
 async function requireUserId() {
   const session = await getSession();
@@ -20,6 +21,7 @@ const failed: ActionResult = { ok: false, error: "Something went wrong. Please t
 export async function setFollowing(targetUserId: string, following: boolean): Promise<ActionResult> {
   const userId = await requireUserId();
   if (!userId) return notSignedIn;
+  if (!(await consumeLimit("follow", userId))) return { ok: false, error: TOO_FAST };
   if (typeof targetUserId !== "string" || typeof following !== "boolean" || targetUserId.length > 64) {
     return { ok: false, error: "Invalid request." };
   }
@@ -46,6 +48,7 @@ export type ProfileInput = { name: string; username: string; bio: string };
 export async function updateProfile(input: ProfileInput): Promise<ActionResult> {
   const userId = await requireUserId();
   if (!userId) return notSignedIn;
+  if (!(await consumeLimit("profile", userId))) return { ok: false, error: TOO_FAST };
   if (!input || typeof input.name !== "string" || typeof input.username !== "string" || typeof input.bio !== "string") {
     return { ok: false, error: "Invalid request." };
   }

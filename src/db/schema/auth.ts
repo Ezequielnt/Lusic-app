@@ -1,4 +1,4 @@
-import { boolean, index, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import { bigint, boolean, index, integer, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 
 // Tables shaped for Better Auth (https://www.better-auth.com/docs/concepts/database).
 // Better Auth generates string IDs, so these tables use `text` primary keys.
@@ -79,3 +79,14 @@ export const verification = pgTable(
   },
   (t) => [index("verification_identifier_idx").on(t.identifier)],
 ).enableRLS();
+
+// Shared rate-limit counters: Better Auth's own limiter (storage: "database") and the
+// Server Action limiter in src/lib/rate-limit.ts (keys prefixed "action:").
+// Stored in Postgres so limits hold across serverless instances.
+export const rateLimit = pgTable("rate_limit", {
+  id: text("id").primaryKey(),
+  key: text("key").notNull().unique(),
+  count: integer("count").notNull(),
+  // Milliseconds since the epoch, as Better Auth expects.
+  lastRequest: bigint("last_request", { mode: "number" }).notNull(),
+}).enableRLS();

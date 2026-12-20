@@ -7,6 +7,7 @@ import { topTrack, track } from "@/db/schema";
 import { TOP_TRACKS_SIZE } from "@/lib/music/tracks";
 import { getSession } from "@/lib/session";
 import type { ActionResult } from "./ratings";
+import { consumeLimit, TOO_FAST } from "@/lib/rate-limit";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const notSignedIn: ActionResult = { ok: false, error: "You need to sign in first." };
@@ -23,6 +24,7 @@ async function updateTopTracks(change: Change): Promise<ActionResult> {
   const session = await getSession();
   const userId = session?.user.id;
   if (!userId) return notSignedIn;
+  if (!(await consumeLimit("favorites", userId))) return { ok: false, error: TOO_FAST };
 
   const trackId = "add" in change ? change.add : "remove" in change ? change.remove : change.move;
   if (typeof trackId !== "string" || !UUID_PATTERN.test(trackId)) return invalidInput;

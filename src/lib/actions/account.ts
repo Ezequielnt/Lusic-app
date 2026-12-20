@@ -6,6 +6,7 @@ import { updateTag } from "next/cache";
 import { auth } from "@/lib/auth";
 import { RATINGS_TAG } from "@/lib/music/discover";
 import { getSession } from "@/lib/session";
+import { consumeLimit, TOO_FAST } from "@/lib/rate-limit";
 import type { ActionResult } from "./ratings";
 
 /**
@@ -18,6 +19,8 @@ export async function deleteAccount(password: unknown): Promise<ActionResult> {
   if (typeof password !== "string" || password.length === 0 || password.length > 256) {
     return { ok: false, error: "Enter your password to confirm." };
   }
+  // Stops password guessing from a stolen session.
+  if (!(await consumeLimit("deleteAccount", session.user.id))) return { ok: false, error: TOO_FAST };
 
   try {
     // nextCookies() clears the session cookie on the response.

@@ -7,6 +7,7 @@ import { album, favoriteAlbum } from "@/db/schema";
 import { BIG3_SIZE } from "@/lib/social/favorites";
 import { getSession } from "@/lib/session";
 import type { ActionResult } from "./ratings";
+import { consumeLimit, TOO_FAST } from "@/lib/rate-limit";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const notSignedIn: ActionResult = { ok: false, error: "You need to sign in first." };
@@ -23,6 +24,7 @@ async function updateBig3(change: Change): Promise<ActionResult> {
   const session = await getSession();
   const userId = session?.user.id;
   if (!userId) return notSignedIn;
+  if (!(await consumeLimit("favorites", userId))) return { ok: false, error: TOO_FAST };
 
   const albumId = "add" in change ? change.add : "remove" in change ? change.remove : change.move;
   if (typeof albumId !== "string" || !UUID_PATTERN.test(albumId)) return invalidInput;

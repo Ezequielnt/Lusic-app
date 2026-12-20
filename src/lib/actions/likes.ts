@@ -7,6 +7,7 @@ import { albumLike, box, boxLike, review, reviewLike, trackLike } from "@/db/sch
 import { RATINGS_TAG } from "@/lib/music/discover";
 import { getSession } from "@/lib/session";
 import type { ActionResult } from "./ratings";
+import { consumeLimit, TOO_FAST } from "@/lib/rate-limit";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -17,6 +18,7 @@ export async function setLiked(target: LikeTarget, id: string, liked: boolean): 
   const session = await getSession();
   const userId = session?.user.id;
   if (!userId) return { ok: false, error: "You need to sign in first." };
+  if (!(await consumeLimit("like", userId))) return { ok: false, error: TOO_FAST };
   if (
     !["review", "album", "track", "box"].includes(target) ||
     typeof id !== "string" ||

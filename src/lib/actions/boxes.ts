@@ -9,6 +9,7 @@ import { getSession } from "@/lib/session";
 import { isBoxId } from "@/lib/social/boxes";
 import { BOX_LIMITS } from "@/lib/social/limits";
 import type { ActionResult } from "./ratings";
+import { consumeLimit, TOO_FAST } from "@/lib/rate-limit";
 
 type BoxInput = { title: string; description: string; ranked: boolean };
 
@@ -49,6 +50,7 @@ export async function createBox(
 ): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
   const userId = await requireUserId();
   if (!userId) return notSignedIn;
+  if (!(await consumeLimit("boxCreate", userId))) return { ok: false, error: TOO_FAST };
   const parsed = parseInput(input);
   if (!parsed.ok) return parsed;
   if (firstAlbumMbid !== undefined && (typeof firstAlbumMbid !== "string" || !isMbid(firstAlbumMbid))) return invalidInput;
@@ -69,6 +71,7 @@ export async function createBox(
 export async function updateBox(boxId: string, input: BoxInput): Promise<ActionResult> {
   const userId = await requireUserId();
   if (!userId) return notSignedIn;
+  if (!(await consumeLimit("boxEdit", userId))) return { ok: false, error: TOO_FAST };
   const parsed = parseInput(input);
   if (!parsed.ok) return parsed;
   if (!(await ownBox(userId, boxId))) return notFound;
@@ -85,6 +88,7 @@ export async function updateBox(boxId: string, input: BoxInput): Promise<ActionR
 export async function deleteBox(boxId: string): Promise<ActionResult> {
   const userId = await requireUserId();
   if (!userId) return notSignedIn;
+  if (!(await consumeLimit("boxEdit", userId))) return { ok: false, error: TOO_FAST };
   if (!(await ownBox(userId, boxId))) return notFound;
 
   try {
@@ -122,6 +126,7 @@ async function currentOrder(boxId: string) {
 export async function setAlbumInBox(boxId: string, albumMbid: string, include: boolean): Promise<ActionResult> {
   const userId = await requireUserId();
   if (!userId) return notSignedIn;
+  if (!(await consumeLimit("boxEdit", userId))) return { ok: false, error: TOO_FAST };
   if (typeof albumMbid !== "string" || !isMbid(albumMbid) || typeof include !== "boolean") return invalidInput;
   if (!(await ownBox(userId, boxId))) return notFound;
 
@@ -146,6 +151,7 @@ export async function setAlbumInBox(boxId: string, albumMbid: string, include: b
 export async function moveAlbumInBox(boxId: string, albumId: string, by: -1 | 1): Promise<ActionResult> {
   const userId = await requireUserId();
   if (!userId) return notSignedIn;
+  if (!(await consumeLimit("boxEdit", userId))) return { ok: false, error: TOO_FAST };
   if (typeof albumId !== "string" || (by !== -1 && by !== 1)) return invalidInput;
   if (!(await ownBox(userId, boxId))) return notFound;
 
@@ -169,6 +175,8 @@ export async function searchAlbumsForBox(query: string): Promise<AlbumSummary[]>
   if (!userId || typeof query !== "string") return [];
   const q = query.trim();
   if (q.length < 2 || q.length > 100) return [];
+  // Each new query goes to MusicBrainz, which allows about one request per second.
+  if (!(await consumeLimit("musicSearch", userId))) return [];
   try {
     return (await searchAlbums(q)).slice(0, 8);
   } catch {

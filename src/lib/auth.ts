@@ -15,6 +15,20 @@ export const auth = betterAuth({
   database: drizzleAdapter(db, { provider: "pg", schema }),
   telemetry: { enabled: false },
 
+  // Per-IP limits on the auth endpoints, kept in Postgres (rate_limit table) so they
+  // hold across serverless instances. Server Actions use src/lib/rate-limit.ts.
+  rateLimit: {
+    enabled: process.env.NODE_ENV === "production",
+    storage: "database",
+    window: 60,
+    max: 100,
+    customRules: {
+      "/sign-in/*": { window: 300, max: 10 },
+      "/sign-up/*": { window: 3600, max: 5 },
+      "/is-username-available": { window: 60, max: 30 },
+    },
+  },
+
   emailAndPassword: {
     enabled: true,
     requireEmailVerification,

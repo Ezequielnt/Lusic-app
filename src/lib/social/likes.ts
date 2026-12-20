@@ -1,9 +1,8 @@
 import "server-only";
 import { and, desc, eq, inArray, isNotNull } from "drizzle-orm";
 import { db } from "@/db";
-import { album, albumLike, albumRating, review, reviewLike, track, trackLike, user } from "@/db/schema";
+import { album, albumLike, review, reviewLike, track, trackLike } from "@/db/schema";
 import { coverArtUrl, type AlbumSummary } from "@/lib/music/catalog";
-import { likesAlbumSql } from "./like-sql";
 import { getAlbumCredits, type ActivityAlbum } from "./profiles";
 import { selectReviewActivities, toReviewActivities, type ReviewActivity } from "./reviews";
 

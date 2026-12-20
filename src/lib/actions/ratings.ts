@@ -7,6 +7,7 @@ import { albumRating, artistRating, review, trackRating } from "@/db/schema";
 import { RATINGS_TAG } from "@/lib/music/discover";
 import { REVIEW_MAX_LENGTH } from "@/lib/music/limits";
 import { getSession } from "@/lib/session";
+import { consumeLimit, TOO_FAST } from "@/lib/rate-limit";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
 
@@ -30,6 +31,7 @@ const failed: ActionResult = { ok: false, error: "Something went wrong. Please t
 export async function rateAlbum(albumId: string, score: number | null): Promise<ActionResult> {
   const userId = await requireUserId();
   if (!userId) return notSignedIn;
+  if (!(await consumeLimit("rate", userId))) return { ok: false, error: TOO_FAST };
   if (!UUID_PATTERN.test(albumId) || (score !== null && !isValidScore(score))) return invalidInput;
 
   try {
@@ -64,6 +66,7 @@ export async function rateAlbum(albumId: string, score: number | null): Promise<
 export async function rateArtist(artistId: string, score: number | null): Promise<ActionResult> {
   const userId = await requireUserId();
   if (!userId) return notSignedIn;
+  if (!(await consumeLimit("rate", userId))) return { ok: false, error: TOO_FAST };
   if (!UUID_PATTERN.test(artistId) || (score !== null && !isValidScore(score))) return invalidInput;
 
   try {
@@ -91,6 +94,7 @@ export async function rateArtist(artistId: string, score: number | null): Promis
 export async function rateTrack(trackId: string, score: number | null): Promise<ActionResult> {
   const userId = await requireUserId();
   if (!userId) return notSignedIn;
+  if (!(await consumeLimit("rate", userId))) return { ok: false, error: TOO_FAST };
   if (!UUID_PATTERN.test(trackId) || (score !== null && !isValidScore(score))) return invalidInput;
 
   try {
@@ -121,6 +125,7 @@ export async function rateTrack(trackId: string, score: number | null): Promise<
 export async function saveReview(albumId: string, body: string): Promise<ActionResult> {
   const userId = await requireUserId();
   if (!userId) return notSignedIn;
+  if (!(await consumeLimit("review", userId))) return { ok: false, error: TOO_FAST };
   if (!UUID_PATTERN.test(albumId) || typeof body !== "string") return invalidInput;
 
   const text = body.trim() || null;
@@ -154,6 +159,7 @@ export async function saveReview(albumId: string, body: string): Promise<ActionR
 export async function deleteReview(albumId: string): Promise<ActionResult> {
   const userId = await requireUserId();
   if (!userId) return notSignedIn;
+  if (!(await consumeLimit("review", userId))) return { ok: false, error: TOO_FAST };
   if (!UUID_PATTERN.test(albumId)) return invalidInput;
 
   try {
